@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E2A40">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="サラメシMAP">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>サラメシMAP｜大手町・五反田 昼めし＆飲み会</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFF8F1; --card:#fff; --ink:#4B3F3A; --sub:#A0928A; --line:#F1E6DC;
+  --coral:#FF8C7A; --coral-soft:#FFE6E0;
+  --mint:#5EC4A6; --mint-soft:#DDF4EC;
+  --lav:#A190EE; --lav-soft:#ECE8FD;
+  --yellow:#FFC94D; --yellow-soft:#FFF3D1;
+  --radius:18px; --shadow:0 6px 20px rgba(120,80,60,.10);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55}
+button{font-family:inherit;cursor:pointer;color:inherit}
+input,select,textarea{font-family:inherit;font-size:14px;color:var(--ink)}
+.hidden{display:none!important}
+
+/* ---------- layout ---------- */
+.app{display:grid;grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1fr);height:100vh}
+header{display:flex;align-items:center;gap:12px;padding:10px 18px;background:#fff;border-bottom:2px dashed var(--line);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:.02em;white-space:nowrap}
+.logo .face{width:40px;height:40px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;font-size:22px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.07)}
+.logo small{display:block;font-size:10px;color:var(--sub);font-weight:700;letter-spacing:.16em;line-height:1}
+.area-toggle{display:flex;background:var(--bg);border-radius:999px;padding:4px;gap:2px}
+.area-toggle button{border:0;background:transparent;padding:7px 16px;border-radius:999px;font-weight:700;color:var(--sub);transition:.2s}
+.area-toggle button.on{background:var(--coral);color:#fff;box-shadow:0 3px 10px rgba(255,140,122,.45)}
+.spacer{flex:1}
+.hbtn{border:0;background:var(--bg);padding:9px 15px;border-radius:999px;font-weight:700;display:flex;align-items:center;gap:6px;transition:.15s;white-space:nowrap}
+.hbtn:hover{background:var(--coral-soft);transform:translateY(-1px)}
+.hbtn.primary{background:var(--ink);color:#fff}
+.hbtn.primary:hover{background:#2f2724}
+.main{display:grid;grid-template-columns:400px minmax(0,1fr);min-height:0}
+aside{min-height:0;min-width:0;background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.view{flex:1;overflow-y:auto;padding:16px 16px 90px}
+.mapwrap{position:relative;min-height:0}
+#map{position:absolute;inset:0;background:#f3efe9}
+#map .leaflet-tile-pane{filter:saturate(.75) brightness(1.04) sepia(.08)}
+
+/* ---------- sidebar ---------- */
+.search{display:flex;gap:8px;background:#fff;border-radius:999px;padding:5px 5px 5px 16px;box-shadow:var(--shadow);align-items:center}
+.search input{flex:1;border:0;outline:0;background:transparent;padding:6px 0;min-width:0}
+.search .ai{border:0;background:linear-gradient(135deg,var(--coral),var(--lav));color:#fff;font-weight:800;border-radius:999px;padding:8px 14px;white-space:nowrap}
+.seg{display:flex;gap:6px;margin:14px 0 4px}
+.seg button{flex:1;border:2px solid transparent;background:#fff;border-radius:14px;padding:8px 4px;font-weight:700;font-size:13px;color:var(--sub);transition:.15s}
+.seg button.on{border-color:var(--ink);color:var(--ink)}
+.sec-title{font-size:12px;font-weight:800;color:var(--sub);margin:14px 2px 6px;letter-spacing:.06em}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700;white-space:nowrap;transition:.15s}
+.chip:hover{border-color:var(--coral)}
+.chip.on{background:var(--coral);border-color:var(--coral);color:#fff}
+.chip.lav.on{background:var(--lav);border-color:var(--lav)}
+.list-head{display:flex;align-items:center;gap:6px;margin:16px 2px 8px}
+.list-head .count{font-weight:800;flex:1}
+.list-head select{border:0;background:#fff;border-radius:10px;padding:5px 8px;font-size:12px;font-weight:700}
+.list{display:flex;flex-direction:column;gap:10px}
+.card{display:flex;gap:12px;background:#fff;border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);cursor:pointer;border:2px solid transparent;transition:.15s}
+.card:hover{transform:translateY(-2px)}
+.card.on{border-color:var(--coral)}
+.emo{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px}
+.card .body{min-width:0;flex:1}
+.card .row1{display:flex;align-items:center;gap:6px}
+.card .row1 b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.meta{font-size:12px;color:var(--sub);margin-top:1px}
+.hearts{color:var(--coral);letter-spacing:-1px}
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.tag{font-size:11px;background:var(--bg);border-radius:6px;padding:1px 7px;color:#7d6e66}
+.quote{margin-top:6px;font-size:12px;background:var(--yellow-soft);border-radius:10px;padding:5px 9px;color:#6d5a3a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{text-align:center;color:var(--sub);padding:30px 10px}
+.empty .big{font-size:40px}
+
+/* ---------- pins ---------- */
+.pin{width:40px;height:40px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#fff;border:3px solid var(--c);display:grid;place-items:center;box-shadow:0 4px 10px rgba(0,0,0,.18);transition:transform .2s}
+.pin span{transform:rotate(45deg);font-size:19px;line-height:1}
+.pin.active{background:var(--c);transform:rotate(-45deg) scale(1.25)}
+.pin.temp{border-style:dashed;border-color:var(--ink);background:var(--yellow)}
+.leaflet-tooltip.nm{background:var(--ink);color:#fff;border:0;border-radius:10px;font-family:inherit;font-weight:700;padding:3px 10px;box-shadow:none}
+.leaflet-tooltip.nm::before{border-top-color:var(--ink)}
+.pick-banner{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:500;background:var(--ink);color:#fff;padding:9px 18px;border-radius:999px;font-weight:700;box-shadow:var(--shadow);white-space:nowrap}
+
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;background:rgba(75,63,58,.35);z-index:1000;display:grid;place-items:center;padding:20px;animation:fade .2s}
+.modal-card{background:#fff;border-radius:26px;width:min(620px,100%);max-height:calc(100vh - 40px);overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:pop .25s}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{transform:scale(.94);opacity:0}}
+.d-head{padding:22px 24px 18px;border-radius:26px 26px 0 0;position:relative;display:flex;gap:14px;align-items:center}
+.d-head .emo{width:64px;height:64px;font-size:34px;background:#fff}
+.d-head h2{margin:0;font-size:22px}
+.d-close{position:absolute;top:14px;right:14px;border:0;background:rgba(255,255,255,.8);width:34px;height:34px;border-radius:50%;font-size:16px}
+.d-body{padding:6px 24px 24px}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.info div{background:var(--bg);border-radius:12px;padding:8px 12px;font-size:13px}
+.info small{display:block;color:var(--sub);font-size:11px;font-weight:700}
+.d-sec{font-weight:800;margin:18px 0 8px;display:flex;align-items:center;gap:6px}
+.menu-tbl{width:100%;border-collapse:collapse}
+.menu-tbl td{padding:7px 4px;border-bottom:1px dashed var(--line)}
+.menu-tbl td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.rv{background:var(--bg);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.rv .top{display:flex;gap:8px;align-items:center;font-size:12.5px}
+.rv .who{font-weight:800}
+.rv .date{color:var(--sub);margin-left:auto;font-size:11px}
+.rv .what{font-weight:700;margin-top:3px}
+.rv p{margin:3px 0 0;font-size:13px}
+.rv-form{border:2px dashed var(--line);border-radius:16px;padding:12px;display:grid;gap:8px}
+.rv-form .r{display:flex;gap:8px}
+.heart-in button{border:0;background:none;font-size:22px;padding:0 1px;color:#e8dcd4}
+.heart-in button.on{color:var(--coral)}
+.d-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.btn{border:0;border-radius:12px;padding:9px 16px;font-weight:700;background:var(--bg)}
+.btn:hover{filter:brightness(.97)}
+.btn.main{background:var(--coral);color:#fff}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.danger{color:#d0544a}
+a.btn{text-decoration:none;color:var(--ink);display:inline-block}
+
+/* ---------- form ---------- */
+.f-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.f-head h3{margin:0;font-size:18px}
+.back{border:0;background:#fff;border-radius:50%;width:36px;height:36px;box-shadow:var(--shadow);font-size:16px}
+.loc{background:var(--yellow-soft);border-radius:14px;padding:10px 12px;font-size:12.5px;margin-bottom:10px}
+label.f{display:block;font-size:12px;font-weight:800;color:var(--sub);margin:12px 2px 5px}
+.inp{width:100%;border:2px solid var(--line);background:#fff;border-radius:12px;padding:9px 12px;outline:0;transition:.15s}
+.inp:focus{border-color:var(--coral)}
+.row2{display:flex;gap:8px}
+.row2>*{flex:1;min-width:0}
+.menu-row{display:flex;gap:6px;margin-bottom:6px}
+.menu-row .inp:first-child{flex:2}
+.menu-row .inp:nth-child(2){flex:1}
+.menu-row button{border:0;background:none;color:var(--sub);font-size:16px}
+.f-actions{display:flex;gap:8px;margin-top:18px;position:sticky;bottom:-90px;background:var(--bg);padding:10px 0}
+
+/* ---------- chat ---------- */
+.fab{position:fixed;right:22px;bottom:22px;z-index:900;border:0;border-radius:999px;padding:13px 20px;font-weight:800;font-size:15px;color:#fff;background:linear-gradient(135deg,var(--coral),var(--lav));box-shadow:0 10px 26px rgba(161,144,238,.45);display:flex;align-items:center;gap:8px;transition:.2s}
+.fab:hover{transform:translateY(-3px)}
+.chat{position:fixed;right:22px;bottom:22px;z-index:950;width:380px;max-width:calc(100vw - 24px);height:min(600px,calc(100vh - 100px));background:#fff;border-radius:26px;box-shadow:0 20px 60px rgba(0,0,0,.2);display:flex;flex-direction:column;overflow:hidden;animation:pop .25s}
+.c-head{background:linear-gradient(135deg,var(--coral),var(--lav));color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px}
+.c-head .av{width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:20px}
+.c-head b{display:block}
+.c-head small{opacity:.9;font-size:11px}
+.c-head button{margin-left:auto;border:0;background:rgba(255,255,255,.25);color:#fff;width:30px;height:30px;border-radius:50%}
+.c-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.msg{max-width:88%;padding:9px 13px;border-radius:18px;font-size:13.5px;white-space:pre-wrap;word-break:break-word}
+.msg.bot{background:#fff;border-bottom-left-radius:6px;align-self:flex-start;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.msg.me{background:var(--ink);color:#fff;border-bottom-right-radius:6px;align-self:flex-end}
+.mini{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:7px 9px;margin-top:6px;white-space:normal}
+.mini:hover{border-color:var(--coral)}
+.mini .emo{width:36px;height:36px;font-size:19px;border-radius:11px}
+.mini b{display:block;font-size:13px}
+.mini small{color:var(--sub);font-size:11.5px;display:block}
+.c-sugg{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 0;background:#fff}
+.c-sugg .chip{font-size:12px}
+.c-in{display:flex;gap:8px;padding:10px 12px 12px;background:#fff}
+.c-in input{flex:1;border:2px solid var(--line);border-radius:999px;padding:9px 14px;outline:0}
+.c-in input:focus{border-color:var(--lav)}
+.c-in button{border:0;background:var(--ink);color:#fff;border-radius:50%;width:40px;height:40px;font-size:15px}
+.typing span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--sub);margin:0 2px;animation:bl 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes bl{50%{opacity:.2}}
+
+/* ---------- misc ---------- */
+.toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,120px);background:var(--ink);color:#fff;padding:10px 20px;border-radius:999px;font-weight:700;z-index:2000;transition:.3s;pointer-events:none}
+.toast.show{transform:translate(-50%,0)}
+.pop{position:fixed;top:60px;right:18px;z-index:1100;background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.15);padding:8px;min-width:230px}
+.pop button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:10px;font-weight:700}
+.pop button:hover{background:var(--bg)}
+.pop p{margin:4px 12px 8px;font-size:11px;color:var(--sub)}
+.roulette{padding:36px 24px;text-align:center}
+.roulette .spin{font-size:64px;animation:wob .3s infinite}
+.roulette h2{margin:10px 0 0;font-size:24px;min-height:36px}
+@keyframes wob{50%{transform:rotate(12deg) scale(1.08)}}
+
+/* ---------- photos ---------- */
+.emo.ph{background-size:cover;background-position:center}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:12px;cursor:zoom-in}
+.gallery{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.gallery figure{margin:0;flex:none;width:150px}
+.gallery img{width:150px;height:150px;object-fit:cover;border-radius:16px;cursor:zoom-in;display:block}
+.gallery figcaption{font-size:11.5px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.photo-in{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.photo-in label{border:2px dashed var(--line);border-radius:12px;width:64px;height:64px;display:grid;place-items:center;font-size:22px;cursor:pointer;color:var(--sub);background:#fff}
+.photo-in label:hover{border-color:var(--coral)}
+.photo-in .pv{position:relative}
+.photo-in .pv img{width:64px;height:64px;object-fit:cover;border-radius:12px;display:block}
+.photo-in .pv button{position:absolute;top:-6px;right:-6px;border:0;background:var(--ink);color:#fff;width:20px;height:20px;border-radius:50%;font-size:10px;line-height:20px;padding:0}
+.pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.pgrid .p{position:relative;border-radius:16px;overflow:hidden;cursor:pointer;aspect-ratio:1;box-shadow:var(--shadow);background:#fff}
+.pgrid img{width:100%;height:100%;object-fit:cover;display:block;transition:.3s}
+.pgrid .p:hover img{transform:scale(1.06)}
+.pgrid .cap{position:absolute;left:0;right:0;bottom:0;padding:20px 9px 7px;background:linear-gradient(transparent,rgba(0,0,0,.55));color:#fff;font-size:11.5px;font-weight:700;line-height:1.35}
+.pgrid .cap small{display:block;font-weight:500;opacity:.9}
+.vt{display:flex;background:#fff;border-radius:10px;padding:2px}
+.vt button{border:0;background:none;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:700;color:var(--sub)}
+.vt button.on{background:var(--ink);color:#fff}
+.lightbox{position:fixed;inset:0;background:rgba(30,24,22,.88);z-index:3000;display:grid;place-items:center;padding:20px;cursor:zoom-out;animation:fade .2s}
+.lightbox img{max-width:100%;max-height:82vh;border-radius:16px;display:block;margin:auto}
+.lightbox p{color:#fff;text-align:center;margin:10px 0 0;font-weight:700}
+.gframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.map-note{position:absolute;left:12px;bottom:12px;z-index:5;background:#fff;border-radius:12px;padding:6px 12px;font-size:12px;box-shadow:var(--shadow)}
+
+/* =========================================================
+   クラシック・ビジネス テーマ（紺 × 生成り × 朱）
+   ========================================================= */
+:root{
+  --bg:#F3EEE3; --card:#FFFDF7; --ink:#1E2A40; --sub:#7B7466; --line:#DCD2BF;
+  --navy:#1E2A40; --gold:#B8962E;
+  --coral:#A8432F; --coral-soft:#F3E3DA;
+  --lav:#2C4A78; --lav-soft:#E1E7F0;
+  --mint:#4E6E4B; --mint-soft:#E3ECDF;
+  --yellow:#B8962E; --yellow-soft:#F4ECD6;
+  --radius:6px; --shadow:0 1px 0 rgba(30,42,64,.04),0 3px 10px rgba(30,42,64,.07);
+  --serif:"Shippori Mincho B1","Yu Mincho","YuMincho","Hiragino Mincho ProN",serif;
+}
+body{font-family:"Zen Kaku Gothic New","Yu Gothic UI","Hiragino Kaku Gothic ProN","Meiryo",sans-serif;
+  background-color:var(--bg);
+  background-image:radial-gradient(rgba(30,42,64,.035) 1px,transparent 1px);background-size:14px 14px}
+/* header */
+header{background:var(--navy);border-bottom:0;box-shadow:inset 0 -4px 0 var(--navy),inset 0 -5px 0 var(--gold);padding:10px 20px 13px}
+.logo{gap:12px}
+.seal{width:46px;height:46px;border-radius:50%;background:#F7F1E3;display:grid;place-items:center;box-shadow:0 0 0 2px rgba(184,150,46,.6);flex:none}
+.seal svg{width:42px;height:42px;transform:rotate(-8deg)}
+.wm{display:flex;flex-direction:column;line-height:1.1}
+.wm-main{font-family:var(--serif);font-weight:800;font-size:24px;color:#F7F1E3;letter-spacing:.06em}
+.wm-main em{font-style:normal;color:var(--gold);font-size:17px;letter-spacing:.18em;margin-left:5px}
+.wm small{font-size:10.5px;color:#C9C2B0;letter-spacing:.14em;margin-top:4px;font-weight:500}
+.area-toggle{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:4px;padding:3px}
+.area-toggle button{border-radius:3px;color:#C9C2B0;font-family:var(--serif);letter-spacing:.06em}
+.area-toggle button.on{background:#F7F1E3;color:var(--navy);box-shadow:none}
+.hbtn{background:transparent;color:#F7F1E3;border:1px solid rgba(247,241,227,.35);border-radius:4px}
+.hbtn:hover{background:rgba(255,255,255,.1);transform:none}
+.hbtn.primary{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.hbtn.primary:hover{background:#C9A63A}
+/* sidebar */
+aside{background:transparent}
+.search{border-radius:4px;border:1px solid var(--line);box-shadow:none;background:var(--card)}
+.search .ai{background:var(--navy);border-radius:3px;font-weight:700;letter-spacing:.04em}
+.seg button{border-radius:4px;border:1px solid var(--line);background:var(--card);font-family:var(--serif)}
+.seg button.on{border-color:var(--navy);background:var(--navy);color:#F7F1E3}
+.sec-title{font-family:var(--serif);color:var(--ink);font-size:13px;letter-spacing:.12em;display:flex;align-items:center;gap:8px}
+.sec-title::after{content:"";flex:1;border-top:1px solid var(--line)}
+.chip{border-radius:3px;border:1px solid var(--line);background:var(--card)}
+.chip:hover{border-color:var(--navy)}
+.chip.on{background:var(--coral);border-color:var(--coral)}
+.chip.lav.on{background:var(--lav);border-color:var(--lav)}
+.list-head .count{font-family:var(--serif)}
+.list-head select{border:1px solid var(--line);border-radius:3px;background:var(--card)}
+.vt{border:1px solid var(--line);border-radius:4px;background:var(--card)}
+.vt button{border-radius:3px}
+.vt button.on{background:var(--navy)}
+.card{border-radius:var(--radius);border:1px solid var(--line);background:var(--card);position:relative;padding-left:16px}
+.card::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 2px 2px 0;background:var(--line)}
+.card:hover{transform:none;border-color:#BDB19A}
+.card.on{border-color:var(--navy);box-shadow:0 0 0 1px var(--navy)}
+.card.on::before{background:var(--coral)}
+.card .row1 b{font-family:var(--serif);font-size:15.5px}
+.emo{border-radius:4px}
+.badge{border-radius:2px;letter-spacing:.04em}
+.tag{border-radius:2px;background:transparent;border:1px solid var(--line)}
+.quote{border-radius:0;background:transparent;border-left:3px solid var(--gold);color:#5C5340;font-style:normal}
+/* modal */
+.modal{background:rgba(20,26,38,.45)}
+.modal-card{border-radius:8px;background:var(--card);border-top:5px solid var(--navy)}
+.d-head{border-radius:0;border-bottom:1px solid var(--line)}
+.d-head .emo{border-radius:4px;border:1px solid var(--line)}
+.d-head h2{font-family:var(--serif);letter-spacing:.04em}
+.d-close{border-radius:4px}
+.info div{border-radius:3px;background:transparent;border:1px solid var(--line)}
+.d-sec{font-family:var(--serif);letter-spacing:.1em;border-bottom:1px solid var(--ink);padding-bottom:4px}
+.menu-tbl td{border-bottom:1px dotted #BDB19A;font-family:var(--serif)}
+.rv{border-radius:3px;background:transparent;border:1px solid var(--line)}
+.rv-form{border-radius:4px;border:1px dashed #BDB19A}
+.btn{border-radius:4px;border:1px solid var(--line);background:var(--card)}
+.btn.main{background:var(--navy);border-color:var(--navy)}
+.btn.dark{background:var(--navy)}
+.heart-in button.on,.hearts{color:var(--coral)}
+.inp{border:1px solid var(--line);border-radius:4px}
+.inp:focus{border-color:var(--navy)}
+.back{border-radius:4px;box-shadow:none;border:1px solid var(--line)}
+.f-head h3{font-family:var(--serif)}
+.loc{border-radius:3px;background:var(--yellow-soft)}
+.photo-in label,.photo-in .pv img,.thumbs img,.gallery img{border-radius:4px}
+.pgrid .p{border-radius:4px}
+/* pins */
+.pin{border-width:2.5px}
+.leaflet-tooltip.nm{background:var(--navy);border-radius:3px;font-family:var(--serif)}
+.leaflet-tooltip.nm::before{border-top-color:var(--navy)}
+.pick-banner{background:var(--navy);border-radius:4px;border-bottom:2px solid var(--gold)}
+/* chat */
+.fab{background:var(--navy);border:2px solid var(--gold);border-radius:4px;box-shadow:0 8px 22px rgba(30,42,64,.3);font-family:var(--serif);letter-spacing:.06em}
+.chat{border-radius:8px}
+.c-head{background:var(--navy);box-shadow:inset 0 -3px 0 var(--gold)}
+.c-head .av{border-radius:50%;background:#F7F1E3}
+.c-head b{font-family:var(--serif);letter-spacing:.08em}
+.c-head button{border-radius:4px}
+.msg{border-radius:6px}
+.msg.bot{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:2px;box-shadow:none}
+.msg.me{background:var(--navy);border-bottom-right-radius:2px}
+.mini{border-radius:4px}
+.c-in input{border:1px solid var(--line);border-radius:4px}
+.c-in input:focus{border-color:var(--navy)}
+.c-in button{border-radius:4px;background:var(--navy)}
+.toast{background:var(--navy);border-radius:4px;border-bottom:2px solid var(--gold)}
+.pop{border-radius:6px;border:1px solid var(--line)}
+.roulette h2{font-family:var(--serif)}
+#map .leaflet-tile-pane{filter:saturate(.55) sepia(.18) brightness(1.03)}
+
+/* ---------- 写真の読み込み・撮影・合言葉 ---------- */
+.emo.ph{overflow:hidden;padding:0}
+.emo.ph img{width:100%;height:100%;object-fit:cover;display:block}
+img.ph-loading{background:linear-gradient(90deg,var(--line),#EDE6D8,var(--line));background-size:200% 100%;animation:shimmer 1.2s infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+.photo-in label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:20px;line-height:1.1}
+.photo-in label small{font-size:10px;font-weight:700;color:var(--sub)}
+label.hbtn{cursor:pointer}
+.recfab{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:900;
+  background:var(--gold);color:var(--navy);border:2px solid var(--navy);border-radius:999px;padding:13px 22px;font-weight:800;font-size:15px;
+  box-shadow:0 8px 22px rgba(30,42,64,.35);align-items:center;gap:6px;white-space:nowrap;font-family:var(--serif);letter-spacing:.04em;cursor:pointer}
+.recfab:active{transform:translateX(-50%) scale(.97)}
+.pick{padding:18px 18px 22px;display:grid;gap:10px}
+.pick-head{display:flex;gap:12px;align-items:center;position:relative;padding-right:40px}
+.pick-head img{width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line);flex:none}
+.pick-head b{font-family:var(--serif);font-size:17px}
+.pick-head .d-close{top:0;right:0}
+.pick-list{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow-y:auto}
+.pick-list .mini{margin-top:0;padding:9px 10px}
+.pick .btn.main{padding:12px}
+.rv-form.hl{border-color:var(--coral);border-style:solid;box-shadow:0 0 0 3px var(--coral-soft)}
+.rv .top{flex-wrap:wrap}
+.rv-del{border:0;background:none;color:var(--sub);font-size:12px;padding:0 0 0 6px;opacity:.6}
+.rv-del:hover{opacity:1}
+.gate{position:fixed;inset:0;z-index:4000;background:var(--navy);display:grid;place-items:center;padding:20px;
+  background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px);background-size:14px 14px}
+.gate-card{width:min(380px,100%);background:var(--card);border-radius:8px;border-top:5px solid var(--gold);padding:28px 24px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.gate-card .seal{margin:0 auto 10px;width:64px;height:64px}
+.gate-card .seal svg{width:58px;height:58px}
+.gate-card h1{font-family:var(--serif);margin:0;font-size:26px;letter-spacing:.06em;color:var(--navy)}
+.gate-card h1 em{font-style:normal;color:var(--gold);font-size:18px;letter-spacing:.18em;margin-left:5px}
+.gate-sub{margin:4px 0 14px;color:var(--sub);font-size:12px;letter-spacing:.12em}
+.gate-card label.f{text-align:left}
+.gate-card .inp{font-size:16px}
+.gate-card .btn{width:100%;margin-top:6px;padding:12px;font-size:15px}
+.gate-msg{color:var(--coral);font-size:12.5px;min-height:18px;margin:8px 0 0;font-weight:700}
+.gate-note{color:var(--sub);font-size:11.5px;margin:12px 0 0;line-height:1.6}
+
+@media (max-width:860px){
+  .wm-main{font-size:19px}.wm small{display:none}
+  .seal{width:38px;height:38px}.seal svg{width:34px;height:34px}
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:42vh minmax(0,1fr)}
+  header{padding:8px 12px;gap:8px}
+  .logo{font-size:17px}.logo small{display:none}
+  .area-toggle button{padding:6px 11px}
+  .mapwrap{order:1}
+  aside{order:2;border-right:0;border-top:1px solid var(--line)}
+  .hbtn .lbl{display:none}
+  .fab span{display:none}
+  /* スマホ向け */
+  .hbtn.rec{display:none}
+  .recfab{display:flex}
+  .fab{right:14px;bottom:calc(16px + env(safe-area-inset-bottom));padding:12px 14px}
+  body.form-mode .recfab,body.form-mode .fab{display:none}
+  .view{padding:12px 12px 110px}
+  .modal{place-items:end center;padding:0}
+  .modal-card{width:100%;max-height:92vh;border-radius:14px 14px 0 0;animation:sheet .25s;padding-bottom:env(safe-area-inset-bottom)}
+  .d-head{padding:18px 16px 14px}
+  .d-body{padding:4px 16px 24px}
+  .chat{inset:0;width:100%;max-width:none;height:100%;border-radius:0}
+  .inp,.search input,.c-in input,select,textarea{font-size:16px}  /* iPhoneで入力時に拡大されないように */
+  .btn,.chip,.seg button{min-height:38px}
+  .gallery figure{width:130px}.gallery img{width:130px;height:130px}
+  header{padding-top:calc(8px + env(safe-area-inset-top))}
+}
+@keyframes sheet{from{transform:translateY(40px);opacity:.4}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="seal" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21.5" fill="none" stroke="#B23A2E" stroke-width="2.6"/><circle cx="24" cy="24" r="17.8" fill="none" stroke="#B23A2E" stroke-width="1"/><text x="24" y="31.6" text-anchor="middle" font-size="21" font-weight="800" fill="#B23A2E" font-family="'Shippori Mincho B1','Yu Mincho','Hiragino Mincho ProN',serif">飯</text></svg></div>
+      <div class="wm"><span class="wm-main">サラメシ<em>MAP</em></span><small>大手町・五反田　昼めし＆飲み会手帖</small></div>
+    </div>
+    <div class="area-toggle" id="areaToggle">
+      <button data-area="otemachi" class="on">🏢 大手町</button>
+      <button data-area="gotanda">🚉 五反田</button>
+    </div>
+    <div class="spacer"></div>
+    <button class="hbtn" id="rouletteBtn">🎲 <span class="lbl">本日の一軒</span></button>
+    <label class="hbtn rec" for="quickCam" title="写真を撮って（選んで）、食べたものを記録">📷 <span class="lbl">食べた！を記録</span></label>
+    <button class="hbtn primary" id="addBtn">＋ <span class="lbl">お店を登録</span></button>
+    <button class="hbtn" id="menuBtn" title="データ管理">⚙</button>
+  </header>
+
+  <div class="main">
+    <aside>
+      <!-- 一覧 -->
+      <div id="listView" class="view">
+        <div class="search">
+          <span>🔍</span>
+          <input id="q" placeholder="お店・メニュー・キーワードで検索">
+          <button class="ai" id="askBtn" title="入力した内容をAIに聞く">👔 マネージャーに聞く</button>
+        </div>
+        <div class="seg" id="typeSeg">
+          <button data-type="all" class="on">すべて</button>
+          <button data-type="lunch">🍱 ランチ</button>
+          <button data-type="izakaya">🍺 飲み</button>
+          <button data-type="cafe">☕ カフェ</button>
+        </div>
+        <div class="sec-title">💡 こんな人におすすめ</div>
+        <div class="chips scroll" id="forChips"></div>
+        <div class="sec-title">🎉 シーンでさがす</div>
+        <div class="chips scroll" id="sceneChips"></div>
+        <div class="list-head">
+          <span class="count" id="count"></span>
+          <select id="budget">
+            <option value="0">予算：指定なし</option>
+            <option value="1000">〜¥1,000</option>
+            <option value="1500">〜¥1,500</option>
+            <option value="3000">〜¥3,000</option>
+            <option value="5000">〜¥5,000</option>
+          </select>
+          <select id="sort">
+            <option value="new">新着順</option>
+            <option value="love">人気順</option>
+            <option value="cheap">安い順</option>
+          </select>
+          <div class="vt" id="viewToggle"><button data-v="list" class="on" title="リストで見る">☰</button><button data-v="photo" title="写真で見る">📷</button></div>
+        </div>
+        <div class="list" id="list"></div>
+      </div>
+
+      <!-- 登録・編集 -->
+      <div id="formView" class="view hidden">
+        <div class="f-head"><button class="back" id="formBack">←</button><h3 id="formTitle">お店を登録</h3></div>
+        <div class="loc">📍 <b>場所</b>：地図をクリック、またはピンをドラッグして調整してね<br><span id="locText"></span></div>
+        <label class="f">お店の名前 *</label>
+        <input class="inp" id="f_name" placeholder="例）こむぎ食堂">
+        <div class="row2">
+          <div><label class="f">種類</label>
+            <select class="inp" id="f_type"><option value="lunch">🍱 ランチ</option><option value="izakaya">🍺 居酒屋・飲み</option><option value="cafe">☕ カフェ</option></select></div>
+          <div><label class="f">ジャンル</label><select class="inp" id="f_genre"></select></div>
+        </div>
+        <div class="row2">
+          <div><label class="f">価格（最低）</label><input class="inp" id="f_pmin" type="number" min="0" step="50" placeholder="900"></div>
+          <div><label class="f">価格（最高）</label><input class="inp" id="f_pmax" type="number" min="0" step="50" placeholder="1200"></div>
+        </div>
+        <label class="f">住所・目印</label>
+        <input class="inp" id="f_addr" placeholder="例）大手町ビル B1F">
+        <div class="row2">
+          <div><label class="f">営業時間</label><input class="inp" id="f_hours" placeholder="11:00-14:00"></div>
+          <div><label class="f">最大人数（宴会）</label><input class="inp" id="f_group" type="number" min="1" placeholder="20"></div>
+        </div>
+        <label class="f">メニューと金額</label>
+        <div id="f_menus"></div>
+        <button class="chip" type="button" id="addMenuRow">＋ メニューを追加</button>
+        <label class="f">こんな人におすすめ</label>
+        <div class="chips" id="f_for"></div>
+        <label class="f">シーン</label>
+        <div class="chips" id="f_scenes"></div>
+        <label class="f">ひとことメモ</label>
+        <textarea class="inp" id="f_note" rows="2" placeholder="例）12時前に行けば並ばずに入れる！"></textarea>
+        <label class="f">📷 お店・料理の写真（4枚まで）</label>
+        <div class="photo-in" id="f_photos"></div>
+        <label class="f">登録する人（ニックネーム）</label>
+        <input class="inp" id="f_by" placeholder="例）たなか">
+        <div class="f-actions">
+          <button class="btn" id="formCancel">キャンセル</button>
+          <button class="btn main" id="formSave" style="flex:1">💾 保存する</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="mapwrap">
+      <div id="map"></div>
+      <div id="pickBanner" class="pick-banner hidden">📍 地図をクリックして、お店の場所を指定してください</div>
+    </div>
+  </div>
+</div>
+
+<div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
+
+<label id="recFab" class="recfab" for="quickCam">📷 食べた！を記録</label>
+<input type="file" id="quickCam" accept="image/*" capture="environment" hidden>
+<button id="chatFab" class="fab">👔 <span>サラメシマネージャーに相談</span></button>
+<div id="chat" class="chat hidden">
+  <div class="c-head">
+    <div class="av">👔</div>
+    <div><b>サラメシマネージャー</b><small id="aiMode">みんなの登録データからお探しします</small></div>
+    <button id="chatClose">✕</button>
+  </div>
+  <div class="c-msgs" id="msgs"></div>
+  <div class="c-sugg" id="sugg"></div>
+  <form class="c-in" id="chatForm">
+    <input id="chatIn" placeholder="例）1000円以内でがっつり食べたい" autocomplete="off">
+    <button type="submit">➤</button>
+  </form>
+</div>
+
+<div id="menuPop" class="pop hidden">
+  <p>データ管理</p>
+  <button id="exportBtn">📤 データを書き出す（JSON）</button>
+  <button id="importBtn">📥 データを読み込む（JSON）</button>
+  <button id="refreshBtn">🔄 最新の情報に更新</button>
+  <button id="resetBtn">↩️ サンプルデータに戻す</button>
+  <button id="logoutBtn">🔑 合言葉を入れ直す</button>
+  <p id="storageInfo"></p>
+</div>
+
+<!-- 合言葉の画面（チーム共有モードのとき） -->
+<div id="gate" class="gate hidden">
+  <form class="gate-card" id="gateForm" autocomplete="on">
+    <div class="seal" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21.5" fill="none" stroke="#B23A2E" stroke-width="2.6"/><circle cx="24" cy="24" r="17.8" fill="none" stroke="#B23A2E" stroke-width="1"/><text x="24" y="31.6" text-anchor="middle" font-size="21" font-weight="800" fill="#B23A2E" font-family="'Shippori Mincho B1','Yu Mincho','Hiragino Mincho ProN',serif">飯</text></svg></div>
+    <h1>サラメシ<em>MAP</em></h1>
+    <p class="gate-sub">大手町・五反田　昼めし＆飲み会手帖</p>
+    <label class="f" for="gatePass">チームの合言葉</label>
+    <input class="inp" id="gatePass" type="password" autocomplete="current-password">
+    <label class="f" for="gateName">ニックネーム（記録に表示されます）</label>
+    <input class="inp" id="gateName" placeholder="例）たなか" autocomplete="nickname">
+    <p class="gate-msg" id="gateMsg"></p>
+    <button class="btn main" id="gateBtn" type="submit">はじめる</button>
+    <p class="gate-note">合言葉はチームの管理者に聞いてください。<br>一度入れると、この端末では次から入力不要です。</p>
+  </form>
+</div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+<div id="toast" class="toast"></div>
+
+<script>
+/* =========================================================
+   設定（Supabase の情報をここに入れる）
+   ========================================================= */
+const CONFIG = {
+  // 'supabase' : Supabase に保存（チームで共有）。url と anonKey が空のときは、自動で 'local' になる
+  // 'local'    : このブラウザ内に保存（試用・デモ用。他の人とは共有されない）
+  storage: 'supabase',
+  supabase: {
+    url: 'https://lvgtspnlkcmqswjchopk.supabase.co',      // Supabase の Project URL
+    anonKey: 'sb_publishable_dkW97_IotdMBLRierf0Gcg_kwe0e8CV'   // 公開用のキー（anon key / publishable key）。ページに書いてよいキー
+                  // ⚠ service_role key / secret key は絶対にここに書かない
+  },
+  // 生成AI（Claude 等）を中継するAPIのURL。空なら内蔵のキーワード検索AIで動作
+  // POST {question, shops} → {answer, shopIds?} を返すAPIを想定
+  aiEndpoint: ''
+};
+
+/* =========================================================
+   マスタ
+   ========================================================= */
+const AREAS = {
+  otemachi: { label: '大手町', center: [35.6848, 139.7663] },
+  gotanda:  { label: '五反田', center: [35.6262, 139.7237] }
+};
+const TYPES = {
+  lunch:   { label: 'ランチ',     color: '#A8432F', soft: '#F3E3DA' },
+  izakaya: { label: '居酒屋・飲み', color: '#2C4A78', soft: '#E1E7F0' },
+  cafe:    { label: 'カフェ',     color: '#4E6E4B', soft: '#E3ECDF' }
+};
+const GENRES = [
+  ['定食', '🍱'], ['ラーメン・麺', '🍜'], ['カレー', '🍛'], ['和食', '🍣'], ['中華', '🥟'],
+  ['洋食', '🍝'], ['ヘルシー', '🥗'], ['肉料理', '🍖'], ['パン・カフェ', '🥐'], ['居酒屋', '🍺'], ['その他', '🍽️']
+];
+const FOR_TAGS = [
+  ['がっつり食べたい', '💪'], ['ヘルシー派', '🌿'], ['時間がない', '⏱️'], ['コスパ重視', '💰'],
+  ['ひとりで', '🙋'], ['おしゃれ', '✨'], ['ゆっくり話したい', '☕'], ['辛いもの好き', '🌶️']
+];
+const SCENES = [['忘年会', '🎍'], ['新年会', '🎌'], ['納会', '🍻'], ['歓送迎会', '💐'], ['少人数', '👥'], ['ひとり飲み', '🍶']];
+
+/* =========================================================
+   サンプルデータ（架空のお店です。実データに置き換えてください）
+   ========================================================= */
+const SAMPLE = [
+  { id:'s1', area:'otemachi', name:'こむぎ食堂（サンプル）', type:'lunch', genre:'定食', lat:35.6862, lng:139.7651,
+    address:'大手町○○ビル B1F', hours:'11:00-14:30', priceMin:950, priceMax:1200, groupMax:6,
+    menus:[{name:'日替わり定食',price:950},{name:'鶏の唐揚げ定食',price:1000},{name:'焼き魚定食',price:1100},{name:'ごはん大盛り',price:0}],
+    recommendFor:['がっつり食べたい','時間がない','コスパ重視'], scenes:[], note:'ごはん大盛り無料。12時前なら並ばずに入れる。',
+    reviews:[{by:'たなか',menu:'鶏の唐揚げ定食',price:1000,rating:5,comment:'唐揚げが5個！大盛り無料でお腹いっぱい。',date:'2026-12-02'},
+             {by:'さとう',menu:'焼き魚定食',price:1100,rating:4,comment:'サバがふっくら。提供が早い。',date:'2026-11-20'}],
+    createdBy:'たなか', updatedAt:'2026-12-02' },
+  { id:'s2', area:'otemachi', name:'サラダとスープ ぽんぽん（サンプル）', type:'lunch', genre:'ヘルシー', lat:35.6838, lng:139.7681,
+    address:'大手町○○タワー 2F', hours:'11:00-15:00', priceMin:1000, priceMax:1400, groupMax:4,
+    menus:[{name:'チョップドサラダボウル',price:1180},{name:'本日のスープセット',price:1000},{name:'グリルチキンプレート',price:1380}],
+    recommendFor:['ヘルシー派','おしゃれ','ひとりで'], scenes:[], note:'テイクアウトも可。',
+    reviews:[{by:'すずき',menu:'チョップドサラダボウル',price:1180,rating:4,comment:'野菜たっぷりなのに満足感あり。',date:'2026-12-10'}],
+    createdBy:'すずき', updatedAt:'2026-12-10' },
+  { id:'s3', area:'otemachi', name:'麺処 ゆずの木（サンプル）', type:'lunch', genre:'ラーメン・麺', lat:35.6856, lng:139.7692,
+    address:'大手町○○ビル 地下街', hours:'11:00-21:00', priceMin:850, priceMax:1150, groupMax:3,
+    menus:[{name:'柚子塩らーめん',price:950},{name:'特製つけ麺',price:1150},{name:'担々麺',price:1050}],
+    recommendFor:['時間がない','ひとりで','辛いもの好き'], scenes:[], note:'',
+    reviews:[{by:'さとう',menu:'柚子塩らーめん',price:950,rating:5,comment:'あっさりで午後も眠くならない。',date:'2026-12-14'}],
+    createdBy:'さとう', updatedAt:'2026-12-14' },
+  { id:'s4', area:'otemachi', name:'炉端 まるいち（サンプル）', type:'izakaya', genre:'居酒屋', lat:35.6830, lng:139.7647,
+    address:'大手町○○ビル 1F', hours:'17:00-23:00', priceMin:4000, priceMax:6000, groupMax:30,
+    menus:[{name:'宴会コース（2時間飲み放題）',price:5000},{name:'炉端焼き盛り合わせ',price:1800},{name:'生ビール',price:650}],
+    recommendFor:['ゆっくり話したい'], scenes:['忘年会','新年会','納会','歓送迎会'], note:'30名まで貸切OK。年末は早めの予約必須！',
+    reviews:[{by:'たなか',menu:'宴会コース（2時間飲み放題）',price:5000,rating:5,comment:'去年の忘年会で利用。量が多くて幹事として安心。',date:'2026-11-28'}],
+    createdBy:'たなか', updatedAt:'2026-11-28' },
+  { id:'s5', area:'otemachi', name:'スパイスカレー 月とねこ（サンプル）', type:'lunch', genre:'カレー', lat:35.6846, lng:139.7639,
+    address:'大手町○○ビル B2F', hours:'11:00-15:00', priceMin:1000, priceMax:1300, groupMax:4,
+    menus:[{name:'チキンキーマ',price:1000},{name:'2種あいがけ',price:1300}],
+    recommendFor:['辛いもの好き','おしゃれ'], scenes:[], note:'辛さ5段階。',
+    reviews:[], createdBy:'すずき', updatedAt:'2026-12-01' },
+  { id:'s6', area:'otemachi', name:'和バル こもれび（サンプル）', type:'izakaya', genre:'和食', lat:35.6871, lng:139.7671,
+    address:'大手町○○ガーデン 3F', hours:'17:30-23:00', priceMin:3500, priceMax:5000, groupMax:8,
+    menus:[{name:'おまかせ5品コース',price:4000},{name:'日本酒飲み比べ',price:1200}],
+    recommendFor:['ゆっくり話したい','おしゃれ'], scenes:['少人数','納会','ひとり飲み'], note:'半個室あり。4〜6人の打ち上げにちょうどいい。',
+    reviews:[{by:'さとう',menu:'おまかせ5品コース',price:4000,rating:4,comment:'静かで話しやすい。チームの小さな打ち上げに◎',date:'2026-12-18'}],
+    createdBy:'さとう', updatedAt:'2026-12-18' },
+  { id:'s7', area:'gotanda', name:'定食屋 あおぞら（サンプル）', type:'lunch', genre:'定食', lat:35.6268, lng:139.7245,
+    address:'五反田駅 東口 徒歩3分', hours:'11:00-15:00', priceMin:780, priceMax:1000, groupMax:6,
+    menus:[{name:'生姜焼き定食',price:880},{name:'ミックスフライ定食',price:980},{name:'日替わり',price:780}],
+    recommendFor:['がっつり食べたい','コスパ重視','時間がない'], scenes:[], note:'',
+    reviews:[{by:'すずき',menu:'生姜焼き定食',price:880,rating:5,comment:'この値段でこのボリューム…！',date:'2026-12-16'}],
+    createdBy:'すずき', updatedAt:'2026-12-16' },
+  { id:'s8', area:'gotanda', name:'立ち飲み ちょこっと（サンプル）', type:'izakaya', genre:'居酒屋', lat:35.6257, lng:139.7229,
+    address:'五反田駅 西口 徒歩2分', hours:'16:00-23:00', priceMin:1500, priceMax:3000, groupMax:6,
+    menus:[{name:'せんべろセット',price:1000},{name:'もつ煮',price:450},{name:'ハイボール',price:400}],
+    recommendFor:['コスパ重視','ひとりで'], scenes:['少人数','ひとり飲み'], note:'サクッと1杯に。',
+    reviews:[], createdBy:'たなか', updatedAt:'2026-12-05' },
+  { id:'s9', area:'gotanda', name:'中華そば ほしの（サンプル）', type:'lunch', genre:'ラーメン・麺', lat:35.6276, lng:139.7224,
+    address:'五反田駅 西口 徒歩4分', hours:'11:00-22:00', priceMin:900, priceMax:1200, groupMax:2,
+    menus:[{name:'中華そば',price:900},{name:'ワンタンメン',price:1100}],
+    recommendFor:['ひとりで','時間がない'], scenes:[], note:'',
+    reviews:[{by:'さとう',menu:'ワンタンメン',price:1100,rating:4,comment:'ワンタンがぷるぷる。',date:'2026-12-08'}],
+    createdBy:'さとう', updatedAt:'2026-12-08' },
+  { id:'s10', area:'gotanda', name:'個室和食 こはる（サンプル）', type:'izakaya', genre:'和食', lat:35.6249, lng:139.7251,
+    address:'五反田○○ビル 5F', hours:'17:00-23:00', priceMin:4500, priceMax:7000, groupMax:24,
+    menus:[{name:'季節の会席（飲み放題付）',price:6000},{name:'しゃぶしゃぶコース',price:5500}],
+    recommendFor:['ゆっくり話したい'], scenes:['忘年会','新年会','歓送迎会','納会'], note:'全席個室。上司や来客がいる会にも。',
+    reviews:[{by:'すずき',menu:'しゃぶしゃぶコース',price:5500,rating:5,comment:'新年会で利用。個室で落ち着いていて好評でした。',date:'2026-01-15'}],
+    createdBy:'すずき', updatedAt:'2026-01-15' },
+  { id:'s11', area:'gotanda', name:'ベーカリー＆デリ ことり（サンプル）', type:'cafe', genre:'パン・カフェ', lat:35.6281, lng:139.7249,
+    address:'五反田駅 東口 徒歩5分', hours:'8:00-19:00', priceMin:600, priceMax:1100, groupMax:4,
+    menus:[{name:'サンドイッチセット',price:900},{name:'クロワッサン',price:280},{name:'カフェラテ',price:480}],
+    recommendFor:['おしゃれ','ひとりで','ヘルシー派'], scenes:[], note:'',
+    reviews:[], createdBy:'たなか', updatedAt:'2026-12-12' }
+];
+
+/* =========================================================
+   データ保存（ローカル / Supabase）
+   どちらも同じ形の関数を持つ：
+     load() / saveShop(s) / removeShop(s) / addReview(s, r) / removeReview(s, rid)
+     savePhoto(dataUrl) → 写真の参照 / photoUrl(参照) → 表示用の画像
+   ========================================================= */
+const LS_KEY = 'mogumogu-map.v1';
+const PASS_KEY = 'salameshi-pass';
+const LocalStore = {
+  kind: 'local', needsCode: false,
+  async load() {
+    try { const raw = localStorage.getItem(LS_KEY); if (raw) return JSON.parse(raw); } catch (e) {}
+    return JSON.parse(JSON.stringify(SAMPLE));
+  },
+  write(list) {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(list)); }
+    catch (e) { throw new Error('このブラウザの保存容量がいっぱいです（写真が多いと起きます）'); }
+  },
+  persist() { this.write(shops); },
+  async saveShop(s) {
+    if (!s.id) s.id = uid();
+    this.write(shops.some(x => x.id === s.id) ? shops.map(x => x.id === s.id ? s : x) : [...shops, s]);
+  },
+  async removeShop(s) { this.write(shops.filter(x => x.id !== s.id)); },
+  async addReview(s, r) {
+    r.id = r.id || uid(); s.reviews = s.reviews || []; s.reviews.unshift(r); s.updatedAt = today();
+    try { this.persist(); } catch (e) { s.reviews.shift(); throw e; }
+  },
+  async removeReview(s, rid) { s.reviews = (s.reviews || []).filter(r => r.id !== rid); this.persist(); },
+  async savePhoto(dataUrl) { return dataUrl; },   // 試用モードは画像をそのまま保存
+  async photoUrl(ref) { return ref; }
+};
+const SupaStore = {
+  kind: 'supabase', needsCode: true,
+  code() { return localStorage.getItem(PASS_KEY) || ''; },
+  async rpc(fn, args) {
+    const key = CONFIG.supabase.anonKey;
+    const headers = { 'Content-Type': 'application/json', apikey: key };
+    if (!key.startsWith('sb_')) headers.Authorization = 'Bearer ' + key; // 旧形式（JWT）の anon key のとき
+    let r;
+    try {
+      r = await fetch(`${CONFIG.supabase.url.replace(/\/$/, '')}/rest/v1/rpc/${fn}`, { method: 'POST', headers, body: JSON.stringify(args) });
+    } catch (e) { throw new Error('サーバーに接続できませんでした（通信環境を確認してください）'); }
+    if (!r.ok) {
+      let msg = ''; try { msg = (await r.json()).message || ''; } catch (e) {}
+      if (/bad passcode/.test(msg)) { const e = new Error('合言葉が違います'); e.code = 'PASS'; throw e; }
+      throw new Error(msg ? `保存先でエラーが起きました（${msg}）` : `保存先でエラーが起きました（${r.status}）`);
+    }
+    const text = await r.text();
+    return text ? JSON.parse(text) : null;
+  },
+  async check(code) { return !!(await this.rpc('sm_check', { p_code: code })); },
+  async load() {
+    const d = await this.rpc('sm_load', { p_code: this.code() });
+    const byShop = {};
+    (d.reviews || []).forEach(r => {
+      (byShop[r.shop_id] = byShop[r.shop_id] || []).push({ ...r.data, id: r.id, date: r.data.date || String(r.created_at).slice(0, 10) });
+    });
+    const newest = (a, b) => String(b.date).localeCompare(String(a.date));  // 同じ日付なら登録順のまま
+    return (d.shops || []).map(x => ({ ...x.data, id: x.id, updatedAt: String(x.updated_at).slice(0, 10), reviews: (byShop[x.id] || []).sort(newest) }));
+  },
+  pack(s) { const { id, reviews, updatedAt, ...data } = s; return data; },
+  async saveShop(s) { s.id = await this.rpc('sm_save_shop', { p_code: this.code(), p_id: s.id || null, p_data: this.pack(s) }); },
+  async removeShop(s) { await this.rpc('sm_delete_shop', { p_code: this.code(), p_id: s.id }); },
+  async addReview(s, r) {
+    const { id, ...data } = r;
+    r.id = await this.rpc('sm_add_review', { p_code: this.code(), p_shop_id: s.id, p_data: data });
+    s.reviews = s.reviews || []; s.reviews.unshift(r); s.updatedAt = today();
+  },
+  async removeReview(s, rid) {
+    await this.rpc('sm_delete_review', { p_code: this.code(), p_id: rid });
+    s.reviews = (s.reviews || []).filter(r => r.id !== rid);
+  },
+  async savePhoto(dataUrl) { return 'ph:' + await this.rpc('sm_add_photo', { p_code: this.code(), p_data: dataUrl }); },
+  async photoUrl(ref) { return await this.rpc('sm_get_photo', { p_code: this.code(), p_id: ref.slice(3) }); }
+};
+const SUPA_READY = CONFIG.storage === 'supabase' && !!CONFIG.supabase.url && !!CONFIG.supabase.anonKey;
+const Store = SUPA_READY ? SupaStore : LocalStore;
+
+/* 写真の表示：Supabase の写真（'ph:〜'）は、あとから読み込んで差し込む */
+const BLANK_IMG = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const isPhotoRef = p => typeof p === 'string' && p.startsWith('ph:');
+const imgSrc = p => isPhotoRef(p) ? `src="${BLANK_IMG}" data-ph="${esc(p)}"` : `src="${esc(p)}"`;
+const photoCache = new Map();
+let photoActive = 0; const photoWaiting = [];
+function limitPhoto(fn) {
+  return new Promise((res, rej) => {
+    const run = () => { photoActive++; fn().then(res, rej).finally(() => { photoActive--; if (photoWaiting.length) photoWaiting.shift()(); }); };
+    photoActive < 4 ? run() : photoWaiting.push(run);
+  });
+}
+function loadPhoto(ref) {
+  if (!photoCache.has(ref)) photoCache.set(ref, limitPhoto(() => Store.photoUrl(ref)).catch(e => { photoCache.delete(ref); throw e; }));
+  return photoCache.get(ref);
+}
+function hydratePhotos(root = document) {
+  root.querySelectorAll('img[data-ph]').forEach(img => {
+    const ref = img.dataset.ph; img.removeAttribute('data-ph'); img.classList.add('ph-loading');
+    loadPhoto(ref).then(src => { if (src) img.src = src; }).catch(() => { img.alt = '写真を読み込めませんでした'; })
+      .finally(() => img.classList.remove('ph-loading'));
+  });
+}
+
+/* =========================================================
+   ユーティリティ
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const yen = n => '¥' + Number(n || 0).toLocaleString();
+const today = () => new Date().toISOString().slice(0, 10);
+const uid = () => 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const genreEmoji = g => (GENRES.find(x => x[0] === g) || GENRES[GENRES.length - 1])[1];
+const tagEmoji = t => (FOR_TAGS.find(x => x[0] === t) || SCENES.find(x => x[0] === t) || ['', '🏷️'])[1];
+const typeOf = s => TYPES[s.type] || TYPES.lunch;
+const priceText = s => s.priceMin ? (s.priceMax && s.priceMax !== s.priceMin ? `${yen(s.priceMin)}〜${yen(s.priceMax)}` : yen(s.priceMin)) : '価格未登録';
+const avgRating = s => s.reviews && s.reviews.length ? s.reviews.reduce((a, r) => a + (r.rating || 0), 0) / s.reviews.length : 0;
+const hearts = n => '♥'.repeat(Math.round(n)) + '♡'.repeat(5 - Math.round(n));
+const shopText = s => [s.name, s.genre, typeOf(s).label, s.address, s.note, AREAS[s.area]?.label,
+  ...(s.menus || []).map(m => m.name), ...(s.recommendFor || []), ...(s.scenes || []),
+  ...(s.reviews || []).flatMap(r => [r.menu, r.comment, r.by])].join(' ');
+const myName = () => localStorage.getItem('mogumogu-name') || '';
+const allPhotos = s => [
+  ...(s.photos || []).map(src => ({ src, cap: s.name, sub: '' })),
+  ...(s.reviews || []).flatMap(r => (r.photos || []).map(src => ({ src, cap: r.menu, sub: r.by ? r.by + 'さん' : '' })))
+];
+/* 画像を縮小してJPEGに（保存容量・通信量を抑える） */
+function compressImage(file, max = 900, q = 0.72) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', q));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('画像を読み込めませんでした')); };
+    img.src = url;
+  });
+}
+/* 写真選択UI（arr に縮小済み画像 or URL が入る） */
+function photoPicker(boxId, arr, max = 4) {
+  const box = $(boxId);
+  const draw = () => {
+    const touch = matchMedia('(pointer: coarse)').matches;  // スマホ・タブレット
+    box.innerHTML = arr.map((src, i) => `<div class="pv"><img ${imgSrc(src)} alt=""><button type="button" data-i="${i}" title="外す">✕</button></div>`).join('')
+      + (arr.length >= max ? '' : touch
+        ? `<label title="カメラで撮る">📷<small>撮る</small><input type="file" accept="image/*" capture="environment" hidden></label>
+           <label title="撮った写真から選ぶ">🖼️<small>選ぶ</small><input type="file" accept="image/*" multiple hidden></label>`
+        : `<label title="写真を追加">📷<small>追加</small><input type="file" accept="image/*" multiple hidden></label>`);
+    box.querySelectorAll('input').forEach(inp => inp.onchange = async e => {
+      for (const f of [...e.target.files].slice(0, max - arr.length)) {
+        try { arr.push(await compressImage(f)); } catch (err) { toast('⚠ ' + err.message + '（HEIC形式は未対応）'); }
+      }
+      draw();
+    });
+  };
+  box.onclick = e => { const b = e.target.closest('button[data-i]'); if (b) { arr.splice(+b.dataset.i, 1); draw(); } };
+  draw();
+}
+async function uploadPhotos(arr) {
+  const out = [];
+  for (const p of arr) out.push(p.startsWith('data:') ? await Store.savePhoto(p) : p);
+  return out;
+}
+function openLightbox(src, cap) {
+  const d = document.createElement('div'); d.className = 'lightbox';
+  d.innerHTML = `<div><img src="${esc(src)}" alt="">${cap ? `<p>${esc(cap)}</p>` : ''}</div>`;
+  d.onclick = () => d.remove();
+  document.body.appendChild(d);
+}
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+
+/* =========================================================
+   状態
+   ========================================================= */
+let shops = [];
+const state = { area: 'otemachi', type: 'all', forTag: null, scene: null, budget: 0, q: '', sort: 'new', selected: null, view: 'list', editing: null, loc: null, listMode: 'list' };
+let map, tempMarker = null, formPhotos = [], rvPhotos = [], lastLoad = 0, quickPhoto = null, myPos = null;
+let HAS_MAP = false, MAP_FAILED = false;
+
+/* =========================================================
+   地図の読み込み（失敗したら別の配信元 → それでもダメならGoogleマップ埋め込み）
+   ========================================================= */
+const LEAFLET_SOURCES = [
+  './leaflet/',                                        // 同じ場所に leaflet フォルダを置いた場合
+  'https://unpkg.com/leaflet@1.9.4/dist/',
+  'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/',
+  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/'
+];
+const TILES = [
+  // 国土地理院「淡色地図」（無料・APIキー不要・出典表示が必要）
+  { url: 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', opt: { attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>', maxNativeZoom: 18, maxZoom: 20 } },
+  { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', opt: { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 } }
+];
+async function loadLeaflet() {
+  for (const base of LEAFLET_SOURCES) {
+    const ok = await new Promise(res => {
+      const s = document.createElement('script'); let done = false;
+      const fin = v => { if (!done) { done = true; res(v); } };
+      s.src = base + 'leaflet.js';
+      s.onload = () => fin(typeof L !== 'undefined');
+      s.onerror = () => { s.remove(); fin(false); };
+      setTimeout(() => fin(typeof L !== 'undefined'), 5000);
+      document.head.appendChild(s);
+    });
+    if (ok) {
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = base + 'leaflet.css';
+      document.head.appendChild(l); return true;
+    }
+  }
+  return false;
+}
+function addTiles(i = 0) {
+  if (i >= TILES.length) { toast('⚠ 地図の画像を読み込めませんでした'); return; }
+  const layer = L.tileLayer(TILES[i].url, TILES[i].opt);
+  let ok = 0, ng = 0, switched = false;
+  layer.on('tileload', () => ok++);
+  layer.on('tileerror', () => { if (!switched && ++ng >= 4 && ok === 0) { switched = true; map.removeLayer(layer); addTiles(i + 1); } });
+  layer.addTo(map);
+}
+function gmap(lat, lng, z = 17) {
+  if (!MAP_FAILED) return;
+  $('map').innerHTML = `<iframe class="gframe" src="https://maps.google.com/maps?q=${lat},${lng}&z=${z}&output=embed" loading="lazy" title="地図"></iframe>
+    <div class="map-note">簡易地図モード：お店を選ぶとその場所を表示します</div>`;
+}
+async function setupMap() {
+  HAS_MAP = await loadLeaflet();
+  if (!HAS_MAP) { MAP_FAILED = true; gmap(...AREAS[state.area].center, 16); return; }
+  $('map').innerHTML = '';
+  map = L.map('map', { zoomControl: false }).setView(AREAS[state.area].center, 16);
+  L.control.zoom({ position: 'bottomleft' }).addTo(map);
+  addTiles(0);
+  map.on('click', e => { if (state.view === 'form') setLoc(e.latlng.lat, e.latlng.lng); });
+  render();
+  if (state.view === 'form' && state.loc) setLoc(state.loc.lat, state.loc.lng);
+}
+const markers = new Map();
+
+/* =========================================================
+   初期化
+   ========================================================= */
+async function init() {
+  $('map').innerHTML = '<div class="empty" style="padding-top:20%"><div class="big">🗺️</div>地図を読み込み中…</div>';
+  new MutationObserver(() => hydratePhotos()).observe(document.body, { childList: true, subtree: true });
+  buildChips();
+  bindEvents();
+  render();
+  initChat();
+  $('storageInfo').textContent = Store.kind === 'supabase'
+    ? '保存先：Supabase（チームで共有）'
+    : '保存先：このブラウザ（試用モード・共有されません）';
+  $('refreshBtn').classList.toggle('hidden', !Store.needsCode);
+  $('logoutBtn').classList.toggle('hidden', !Store.needsCode);
+  $('resetBtn').classList.toggle('hidden', Store.needsCode);
+  setupMap();
+  if (Store.needsCode && !SupaStore.code()) { showGate(); return; }
+  await loadData();
+}
+
+/* データを読み込む（silent：エラーを表示しない） */
+async function loadData(silent) {
+  if (!silent) $('list').innerHTML = '<div class="empty"><div class="big">⏳</div>読み込み中…</div>';
+  try {
+    const list = await Store.load();
+    shops = (list || []).map(s => ({ ...s, reviews: (s.reviews || []).map(r => ({ ...r, id: r.id || uid() })) }));
+    lastLoad = Date.now();
+    render();
+  } catch (e) {
+    if (e.code === 'PASS') { localStorage.removeItem(PASS_KEY); showGate('合言葉が変わったようです。もう一度入力してください。'); }
+    else if (!silent) { toast('⚠ ' + e.message); render(); }
+  }
+}
+
+/* 合言葉の画面 */
+function showGate(msg = '') {
+  $('gateMsg').textContent = msg;
+  $('gateName').value = myName();
+  $('gate').classList.remove('hidden');
+  setTimeout(() => $('gatePass').focus(), 50);
+}
+async function submitGate(e) {
+  e.preventDefault();
+  const code = $('gatePass').value.trim(), name = $('gateName').value.trim();
+  if (!code) { $('gateMsg').textContent = '合言葉を入力してください'; return; }
+  const btn = $('gateBtn'); btn.disabled = true; btn.textContent = '確認中…'; $('gateMsg').textContent = '';
+  try {
+    if (await SupaStore.check(code)) {
+      localStorage.setItem(PASS_KEY, code);
+      if (name) localStorage.setItem('mogumogu-name', name);
+      $('gate').classList.add('hidden'); $('gatePass').value = '';
+      await loadData();
+      toast(`お疲れさまです${name ? '、' + name + 'さん' : ''}！`);
+    } else $('gateMsg').textContent = '合言葉が違います';
+  } catch (err) { $('gateMsg').textContent = err.message; }
+  btn.disabled = false; btn.textContent = 'はじめる';
+}
+
+function buildChips() {
+  $('forChips').innerHTML = FOR_TAGS.map(([t, e]) => `<button class="chip" data-v="${esc(t)}">${e} ${esc(t)}</button>`).join('');
+  $('sceneChips').innerHTML = SCENES.map(([t, e]) => `<button class="chip lav" data-v="${esc(t)}">${e} ${esc(t)}</button>`).join('');
+  $('f_genre').innerHTML = GENRES.map(([g, e]) => `<option value="${esc(g)}">${e} ${esc(g)}</option>`).join('');
+  $('f_for').innerHTML = FOR_TAGS.map(([t, e]) => `<button type="button" class="chip" data-v="${esc(t)}">${e} ${esc(t)}</button>`).join('');
+  $('f_scenes').innerHTML = SCENES.map(([t, e]) => `<button type="button" class="chip lav" data-v="${esc(t)}">${e} ${esc(t)}</button>`).join('');
+}
+
+function bindEvents() {
+  $('areaToggle').onclick = e => { const b = e.target.closest('button'); if (b) setArea(b.dataset.area, true); };
+  $('typeSeg').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    state.type = b.dataset.type;
+    [...$('typeSeg').children].forEach(x => x.classList.toggle('on', x === b));
+    render();
+  };
+  $('forChips').onclick = e => toggleFilter(e, 'forTag', 'forChips');
+  $('sceneChips').onclick = e => toggleFilter(e, 'scene', 'sceneChips');
+  $('q').oninput = e => { state.q = e.target.value; render(); };
+  $('q').onkeydown = e => { if (e.key === 'Enter' && e.isComposing === false && state.q.trim() && !filtered().length) askAI(state.q); };
+  $('askBtn').onclick = () => askAI($('q').value.trim());
+  $('budget').onchange = e => { state.budget = +e.target.value; render(); };
+  $('sort').onchange = e => { state.sort = e.target.value; render(); };
+  $('list').onclick = e => { const c = e.target.closest('[data-id]'); if (c) { focusShop(c.dataset.id); openDetail(c.dataset.id); } };
+  $('viewToggle').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    state.listMode = b.dataset.v;
+    [...$('viewToggle').children].forEach(x => x.classList.toggle('on', x === b));
+    render();
+  };
+  document.addEventListener('click', e => { const im = e.target.closest('img[data-zoom]'); if (im) { e.stopPropagation(); openLightbox(im.src, im.dataset.zoom); } }, true);
+  $('addBtn').onclick = () => openForm(null);
+  $('formBack').onclick = $('formCancel').onclick = closeForm;
+  $('formSave').onclick = saveForm;
+  $('addMenuRow').onclick = () => addMenuRow();
+  $('f_for').onclick = $('f_scenes').onclick = e => { const b = e.target.closest('.chip'); if (b) b.classList.toggle('on'); };
+  $('rouletteBtn').onclick = roulette;
+  $('modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); $('menuPop').classList.add('hidden'); } });
+  $('menuBtn').onclick = e => { e.stopPropagation(); $('menuPop').classList.toggle('hidden'); };
+  document.addEventListener('click', e => { if (!e.target.closest('#menuPop')) $('menuPop').classList.add('hidden'); });
+  $('exportBtn').onclick = exportData;
+  $('importBtn').onclick = () => $('importFile').click();
+  $('importFile').onchange = importData;
+  $('resetBtn').onclick = resetData;
+  $('refreshBtn').onclick = () => { $('menuPop').classList.add('hidden'); loadData().then(() => toast('🔄 最新の情報にしました')); };
+  $('logoutBtn').onclick = () => { localStorage.removeItem(PASS_KEY); shops = []; render(); $('menuPop').classList.add('hidden'); showGate(); };
+  $('gateForm').onsubmit = submitGate;
+  $('quickCam').onchange = onQuickPhoto;
+  // アプリに戻ってきたとき（スマホで別のアプリから戻ったときなど）に、みんなの新しい登録を読み込む
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Store.kind === 'supabase' && SupaStore.code()
+      && Date.now() - lastLoad > 60000 && state.view === 'list' && $('modal').classList.contains('hidden')) loadData(true);
+  });
+}
+
+function toggleFilter(e, key, boxId) {
+  const b = e.target.closest('.chip'); if (!b) return;
+  state[key] = state[key] === b.dataset.v ? null : b.dataset.v;
+  [...$(boxId).children].forEach(x => x.classList.toggle('on', x.dataset.v === state[key]));
+  render();
+}
+
+function setArea(area, fly) {
+  state.area = area;
+  [...$('areaToggle').children].forEach(x => x.classList.toggle('on', x.dataset.area === area));
+  if (fly && HAS_MAP) map.flyTo(AREAS[area].center, 16, { duration: .8 });
+  if (fly) gmap(...AREAS[area].center, 16);
+  render();
+}
+
+/* =========================================================
+   一覧・地図の描画
+   ========================================================= */
+function filtered() {
+  const ws = state.q.trim().toLowerCase().split(/[\s　]+/).filter(Boolean);
+  let list = shops.filter(s => s.area === state.area);
+  if (state.type !== 'all') list = list.filter(s => s.type === state.type);
+  if (state.forTag) list = list.filter(s => (s.recommendFor || []).includes(state.forTag));
+  if (state.scene) list = list.filter(s => (s.scenes || []).includes(state.scene));
+  if (state.budget) list = list.filter(s => (s.priceMin || 0) <= state.budget);
+  if (ws.length) list = list.filter(s => { const t = shopText(s).toLowerCase(); return ws.every(w => t.includes(w)); });
+  const love = s => (s.reviews || []).length + avgRating(s);
+  if (state.sort === 'new') list.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  if (state.sort === 'love') list.sort((a, b) => love(b) - love(a));
+  if (state.sort === 'cheap') list.sort((a, b) => (a.priceMin || 99999) - (b.priceMin || 99999));
+  return list;
+}
+
+function render() {
+  const list = filtered();
+  $('count').textContent = `${AREAS[state.area].label} ${list.length}件`;
+  const empty = `<div class="empty"><div class="big">🍽️</div>条件に合うお店はまだ登録がありません。<br>「マネージャーに聞く」で相談するか、<br>右上の「＋ お店を登録」から追加してください。</div>`;
+  if (state.listMode === 'photo') {
+    const ps = list.flatMap(s => allPhotos(s).map(p => ({ ...p, s })));
+    $('list').innerHTML = ps.length ? `<div class="pgrid">${ps.map(p => `<div class="p" data-id="${esc(p.s.id)}"><img ${imgSrc(p.src)} alt="" loading="lazy">
+        <div class="cap">${esc(p.cap)}<small>${esc(p.s.name)}${p.sub ? ' · ' + esc(p.sub) : ''}</small></div></div>`).join('')}</div>`
+      : `<div class="empty"><div class="big">📷</div>まだ写真がありません。<br>お店を開いて「食べた！」の記録に写真を添えてみてください。</div>`;
+  } else {
+    $('list').innerHTML = list.length ? list.map(cardHTML).join('') : empty;
+  }
+  renderMarkers(list);
+}
+
+function cardHTML(s) {
+  const t = typeOf(s), avg = avgRating(s), last = (s.reviews || [])[0];
+  const tags = [...(s.recommendFor || []), ...(s.scenes || [])].slice(0, 4);
+  const ph = allPhotos(s)[0];
+  return `<div class="card ${state.selected === s.id ? 'on' : ''}" data-id="${esc(s.id)}">
+    ${ph ? `<div class="emo ph"><img ${imgSrc(ph.src)} alt=""></div>` : `<div class="emo" style="background:${t.soft}">${genreEmoji(s.genre)}</div>`}
+    <div class="body">
+      <div class="row1"><b>${esc(s.name)}</b><span class="badge" style="background:${t.soft};color:${t.color}">${t.label}</span></div>
+      <div class="meta">${esc(s.genre)} · ${priceText(s)}${avg ? ` · <span class="hearts">♥</span>${avg.toFixed(1)}（${s.reviews.length}）` : ''}</div>
+      ${tags.length ? `<div class="tags">${tags.map(x => `<span class="tag">#${esc(x)}</span>`).join('')}</div>` : ''}
+      ${last ? `<div class="quote">「${esc(last.comment || last.menu)}」— ${esc(last.by)}</div>` : ''}
+    </div></div>`;
+}
+
+function pinIcon(s, active) {
+  return L.divIcon({ className: '', iconSize: [40, 40], iconAnchor: [20, 44], tooltipAnchor: [0, -46],
+    html: `<div class="pin ${active ? 'active' : ''}" style="--c:${typeOf(s).color}"><span>${genreEmoji(s.genre)}</span></div>` });
+}
+
+function renderMarkers(list) {
+  if (!HAS_MAP) return;
+  markers.forEach(m => m.remove()); markers.clear();
+  list.forEach(s => {
+    if (s.lat == null) return;
+    const m = L.marker([s.lat, s.lng], { icon: pinIcon(s, s.id === state.selected), zIndexOffset: s.id === state.selected ? 1000 : 0 })
+      .bindTooltip(esc(s.name), { direction: 'top', className: 'nm' })
+      .on('click', () => { if (state.view === 'form') return; focusShop(s.id, false); openDetail(s.id); })
+      .addTo(map);
+    markers.set(s.id, m);
+  });
+}
+
+function focusShop(id, fly = true) {
+  const s = shops.find(x => x.id === id); if (!s) return;
+  if (s.area !== state.area) setArea(s.area, false);
+  state.selected = id;
+  render();
+  if (fly && HAS_MAP) map.flyTo([s.lat, s.lng], Math.max(map.getZoom(), 17), { duration: .6 });
+  gmap(s.lat, s.lng, 18);
+  const card = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+  if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+/* =========================================================
+   詳細モーダル
+   ========================================================= */
+let rvRating = 4;
+function openDetail(id, opts = {}) {
+  const s = shops.find(x => x.id === id); if (!s) return;
+  const t = typeOf(s), avg = avgRating(s);
+  rvRating = 4; rvPhotos = opts.photo ? [opts.photo] : [];
+  const photos = allPhotos(s);
+  const menuOpts = (s.menus || []).map(m => `<option value="${esc(m.name)}">`).join('');
+  $('modalCard').innerHTML = `
+    <div class="d-head" style="background:${t.soft}">
+      <div class="emo">${genreEmoji(s.genre)}</div>
+      <div>
+        <span class="badge" style="background:#fff;color:${t.color}">${t.label} · ${esc(AREAS[s.area].label)}</span>
+        <h2>${esc(s.name)}</h2>
+        <div class="meta">${esc(s.genre)}${avg ? ` · <span class="hearts">${hearts(avg)}</span> ${avg.toFixed(1)}` : ''}</div>
+      </div>
+      <button class="d-close" data-act="close">✕</button>
+    </div>
+    <div class="d-body">
+      <div class="info">
+        <div><small>💴 価格帯</small>${priceText(s)}</div>
+        <div><small>🕒 営業時間</small>${esc(s.hours) || '—'}</div>
+        <div><small>📍 住所・目印</small>${esc(s.address) || '—'}</div>
+        <div><small>👥 最大人数</small>${s.groupMax ? esc(s.groupMax) + '名' : '—'}</div>
+      </div>
+      ${s.note ? `<div class="quote" style="white-space:normal">📝 ${esc(s.note)}</div>` : ''}
+      ${photos.length ? `<div class="d-sec">📷 写真 <span class="meta">${photos.length}枚</span></div>
+        <div class="gallery">${photos.map(p => `<figure><img ${imgSrc(p.src)} alt="" loading="lazy" data-zoom="${esc(p.cap + (p.sub ? '（' + p.sub + '）' : ''))}"><figcaption>${esc(p.cap)}${p.sub ? ' · ' + esc(p.sub) : ''}</figcaption></figure>`).join('')}</div>` : ''}
+      ${(s.recommendFor || []).length ? `<div class="d-sec">💡 こんな人におすすめ</div><div class="chips">${s.recommendFor.map(x => `<span class="chip on">${tagEmoji(x)} ${esc(x)}</span>`).join('')}</div>` : ''}
+      ${(s.scenes || []).length ? `<div class="d-sec">🎉 おすすめシーン</div><div class="chips">${s.scenes.map(x => `<span class="chip lav on">${tagEmoji(x)} ${esc(x)}</span>`).join('')}</div>` : ''}
+      <div class="d-sec">📋 メニュー</div>
+      ${(s.menus || []).length ? `<table class="menu-tbl">${s.menus.map(m => `<tr><td>${esc(m.name)}</td><td>${m.price ? yen(m.price) : '—'}</td></tr>`).join('')}</table>` : '<div class="meta">まだ登録されていません</div>'}
+      <div class="d-sec">😋 みんなの「食べた！」 <span class="meta">${(s.reviews || []).length}件</span></div>
+      ${(s.reviews || []).map(r => `<div class="rv">
+          <div class="top"><span class="who">${esc(r.by || 'だれか')}</span><span class="hearts">${hearts(r.rating || 0)}</span><span class="date">${esc(r.date)}</span><button class="rv-del" data-act="delrv" data-rid="${esc(r.id)}" title="この記録を削除">🗑</button></div>
+          <div class="what">🍴 ${esc(r.menu)}${r.price ? ` <span class="meta">${yen(r.price)}</span>` : ''}</div>
+          ${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
+          ${(r.photos || []).length ? `<div class="thumbs">${r.photos.map(src => `<img ${imgSrc(src)} alt="" loading="lazy" data-zoom="${esc(r.menu)}">`).join('')}</div>` : ''}</div>`).join('')}
+      <div class="rv-form">
+        <b>＋ 食べたものを記録する</b>
+        <div class="r"><input class="inp" id="rv_menu" list="rv_list" placeholder="食べたメニュー"><datalist id="rv_list">${menuOpts}</datalist>
+          <input class="inp" id="rv_price" type="number" min="0" placeholder="金額" style="max-width:110px"></div>
+        <div class="r" style="align-items:center"><span class="meta">おいしさ</span><span class="heart-in" id="rv_hearts"></span></div>
+        <textarea class="inp" id="rv_comment" rows="2" placeholder="ひとことコメント（例：唐揚げがジューシー！）"></textarea>
+        <div class="photo-in" id="rv_photos"></div>
+        <div class="r"><input class="inp" id="rv_by" placeholder="ニックネーム" value="${esc(myName())}"><button class="btn main" data-act="review" style="white-space:nowrap">記録する</button></div>
+      </div>
+      <div class="d-actions">
+        <a class="btn" href="https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}" target="_blank" rel="noopener">🗺 Googleマップで開く</a>
+        <button class="btn" data-act="edit">✏️ 編集</button>
+        <button class="btn danger" data-act="delete">🗑 削除</button>
+      </div>
+    </div>`;
+  drawHearts();
+  photoPicker('rv_photos', rvPhotos, 3);
+  $('rv_menu').oninput = e => { const m = (s.menus || []).find(x => x.name === e.target.value); if (m && m.price) $('rv_price').value = m.price; };
+  $('rv_hearts').onclick = e => { const b = e.target.closest('button'); if (b) { rvRating = +b.dataset.v; drawHearts(); } };
+  $('modalCard').onclick = e => {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'close') closeModal();
+    if (act === 'edit') { closeModal(); openForm(s); }
+    if (act === 'delete') deleteShop(s);
+    if (act === 'review') addReview(s);
+    if (act === 'delrv') deleteReview(s, e.target.closest('[data-rid]').dataset.rid);
+  };
+  $('modal').classList.remove('hidden');
+  $('modalCard').scrollTop = 0;
+  if (opts.photo) {  // 撮った写真から来たとき：記録フォームへ
+    const f = $('modalCard').querySelector('.rv-form');
+    f.classList.add('hl');
+    setTimeout(() => { f.scrollIntoView({ block: 'center', behavior: 'smooth' }); $('rv_menu').focus({ preventScroll: true }); }, 250);
+  }
+}
+function drawHearts() { $('rv_hearts').innerHTML = [1, 2, 3, 4, 5].map(v => `<button type="button" data-v="${v}" class="${v <= rvRating ? 'on' : ''}">♥</button>`).join(''); }
+function closeModal() { $('modal').classList.add('hidden'); }
+
+async function addReview(s) {
+  const menu = $('rv_menu').value.trim();
+  if (!menu) { toast('食べたメニューを入れてね'); return; }
+  const by = $('rv_by').value.trim();
+  if (by) localStorage.setItem('mogumogu-name', by);
+  const btn = document.querySelector('[data-act=review]'); btn.disabled = true; btn.textContent = '保存中…';
+  const review = { by: by || 'だれか', menu, price: +$('rv_price').value || 0, rating: rvRating, comment: $('rv_comment').value.trim(), date: today() };
+  try {
+    review.photos = await uploadPhotos(rvPhotos);
+    await Store.addReview(s, review);
+  } catch (e) {
+    if (e.code === 'PASS') { closeModal(); loadData(); return; }
+    toast('⚠ ' + e.message); btn.disabled = false; btn.textContent = '記録する'; return;
+  }
+  render(); openDetail(s.id); toast('😋 記録しました！');
+}
+
+async function deleteReview(s, rid) {
+  if (!confirm('この「食べた！」の記録を削除します。元に戻せません。よろしいですか？')) return;
+  try { await Store.removeReview(s, rid); } catch (e) { toast('⚠ ' + e.message); return; }
+  render(); openDetail(s.id); toast('記録を削除しました');
+}
+
+async function deleteShop(s) {
+  if (!confirm(`「${s.name}」を削除します。「食べた！」の記録と写真も消え、元に戻せません。よろしいですか？`)) return;
+  try { await Store.removeShop(s); } catch (e) { toast('⚠ ' + e.message); return; }
+  shops = shops.filter(x => x.id !== s.id);
+  state.selected = null; closeModal(); render(); toast('削除しました');
+}
+
+/* =========================================================
+   登録・編集フォーム
+   ========================================================= */
+function openForm(shop, opts = {}) {
+  closeModal();
+  document.body.classList.add('form-mode');
+  state.view = 'form'; state.editing = shop ? shop.id : null;
+  $('listView').classList.add('hidden'); $('formView').classList.remove('hidden');
+  $('formTitle').textContent = shop ? 'お店を編集' : 'お店を登録';
+  const s = shop || { type: state.type === 'all' ? 'lunch' : state.type, genre: '定食', menus: [], recommendFor: [], scenes: [] };
+  $('f_name').value = s.name || ''; $('f_type').value = s.type; $('f_genre').value = s.genre || '定食';
+  $('f_pmin').value = s.priceMin || ''; $('f_pmax').value = s.priceMax || '';
+  $('f_addr').value = s.address || ''; $('f_hours').value = s.hours || ''; $('f_group').value = s.groupMax || '';
+  $('f_note').value = s.note || ''; $('f_by').value = s.createdBy || myName();
+  $('f_menus').innerHTML = ''; (s.menus.length ? s.menus : [{}, {}]).forEach(m => addMenuRow(m));
+  [...$('f_for').children].forEach(c => c.classList.toggle('on', s.recommendFor.includes(c.dataset.v)));
+  [...$('f_scenes').children].forEach(c => c.classList.toggle('on', s.scenes.includes(c.dataset.v)));
+  formPhotos = [...(s.photos || []), ...(opts.photo ? [opts.photo] : [])];
+  photoPicker('f_photos', formPhotos, 4);
+  const c = shop ? [shop.lat, shop.lng] : opts.pos ? [opts.pos.lat, opts.pos.lng]
+    : HAS_MAP ? [map.getCenter().lat, map.getCenter().lng] : AREAS[state.area].center;
+  setLoc(c[0], c[1]);
+  if (HAS_MAP) map.flyTo(c, 17, { duration: .5 });
+  $('pickBanner').classList.remove('hidden');
+  $('formView').scrollTop = 0;
+}
+function addMenuRow(m = {}) {
+  const d = document.createElement('div'); d.className = 'menu-row';
+  d.innerHTML = `<input class="inp" placeholder="メニュー名" value="${esc(m.name || '')}"><input class="inp" type="number" min="0" placeholder="金額" value="${m.price || ''}"><button type="button" title="削除">✕</button>`;
+  d.querySelector('button').onclick = () => d.remove();
+  $('f_menus').appendChild(d);
+}
+function setLoc(lat, lng) {
+  state.loc = { lat, lng };
+  if (!HAS_MAP) { /* 地図なし：位置はエリア中心のまま */ }
+  else if (!tempMarker) {
+    tempMarker = L.marker([lat, lng], { draggable: true, zIndexOffset: 2000,
+      icon: L.divIcon({ className: '', iconSize: [40, 40], iconAnchor: [20, 44], html: `<div class="pin temp" style="--c:#4B3F3A"><span>📍</span></div>` }) }).addTo(map);
+    tempMarker.on('dragend', e => { const p = e.target.getLatLng(); setLoc(p.lat, p.lng); });
+  } else tempMarker.setLatLng([lat, lng]);
+  const area = nearestArea(lat, lng);
+  $('locText').textContent = `エリア：${AREAS[area].label}（${lat.toFixed(5)}, ${lng.toFixed(5)}）`;
+}
+function nearestArea(lat, lng) {
+  let best = 'otemachi', d0 = Infinity;
+  for (const [k, a] of Object.entries(AREAS)) { const d = (a.center[0] - lat) ** 2 + (a.center[1] - lng) ** 2; if (d < d0) { d0 = d; best = k; } }
+  return best;
+}
+function closeForm() {
+  document.body.classList.remove('form-mode');
+  state.view = 'list'; state.editing = null;
+  $('formView').classList.add('hidden'); $('listView').classList.remove('hidden');
+  $('pickBanner').classList.add('hidden');
+  if (tempMarker) { tempMarker.remove(); tempMarker = null; }
+}
+async function saveForm() {
+  const name = $('f_name').value.trim();
+  if (!name) { toast('お店の名前を入れてね'); $('f_name').focus(); return; }
+  const by = $('f_by').value.trim(); if (by) localStorage.setItem('mogumogu-name', by);
+  const menus = [...$('f_menus').children].map(r => { const [n, p] = r.querySelectorAll('input'); return { name: n.value.trim(), price: +p.value || 0 }; }).filter(m => m.name);
+  const old = shops.find(x => x.id === state.editing);
+  let photos;
+  $('formSave').disabled = true;
+  try { photos = await uploadPhotos(formPhotos); }
+  catch (e) { toast('⚠ ' + e.message); $('formSave').disabled = false; return; }
+  $('formSave').disabled = false;
+  const s = Object.assign(old ? { ...old } : { id: null, reviews: [], createdBy: by || 'だれか' }, {
+    name, type: $('f_type').value, genre: $('f_genre').value,
+    priceMin: +$('f_pmin').value || 0, priceMax: +$('f_pmax').value || +$('f_pmin').value || 0,
+    address: $('f_addr').value.trim(), hours: $('f_hours').value.trim(), groupMax: +$('f_group').value || 0,
+    note: $('f_note').value.trim(), menus, photos,
+    recommendFor: [...$('f_for').querySelectorAll('.on')].map(c => c.dataset.v),
+    scenes: [...$('f_scenes').querySelectorAll('.on')].map(c => c.dataset.v),
+    lat: state.loc.lat, lng: state.loc.lng, area: nearestArea(state.loc.lat, state.loc.lng), updatedAt: today()
+  });
+  $('formSave').disabled = true;
+  try { await Store.saveShop(s); }
+  catch (e) { toast('⚠ 保存に失敗しました：' + e.message); $('formSave').disabled = false; return; }
+  $('formSave').disabled = false;
+  shops = old ? shops.map(x => x.id === s.id ? s : x) : [...shops, s];
+  closeForm(); focusShop(s.id); openDetail(s.id);
+  toast(old ? '✏️ 更新しました' : '🎉 登録しました！');
+}
+
+/* =========================================================
+   今日なに食べる？ルーレット
+   ========================================================= */
+function roulette() {
+  let pool = filtered().filter(s => s.type !== 'izakaya');
+  if (!pool.length) pool = filtered();
+  if (!pool.length) { toast('お店がまだ登録されていません'); return; }
+  $('modalCard').innerHTML = `<div class="roulette"><div class="spin">🎲</div><h2 id="rName"></h2><div class="meta" id="rSub">${esc(AREAS[state.area].label)}のお店から選んでいます…</div></div>`;
+  $('modal').classList.remove('hidden');
+  let i = 0; const total = 14 + Math.floor(Math.random() * 6);
+  const tick = () => {
+    const s = pool[Math.floor(Math.random() * pool.length)];
+    $('rName').textContent = genreEmoji(s.genre) + ' ' + s.name;
+    if (++i < total) setTimeout(tick, 60 + i * 12);
+    else setTimeout(() => { focusShop(s.id); openDetail(s.id); toast('🎉 今日はここに決まり！'); }, 700);
+  };
+  tick();
+}
+
+/* =========================================================
+   📷 撮影 → その場で記録（スマホ向け）
+   ========================================================= */
+const fmtDist = d => d < 1000 ? Math.round(d / 10) * 10 + 'm' : (d / 1000).toFixed(1) + 'km';
+function distM(a, b) {
+  const R = 6371000, rad = x => x * Math.PI / 180;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function getPos() {
+  return new Promise(res => {
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res(null),
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 });
+  });
+}
+async function onQuickPhoto(e) {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try { quickPhoto = await compressImage(f); } catch (err) { toast('⚠ ' + err.message + '（HEIC形式は未対応）'); return; }
+  openPickShop();
+}
+async function openPickShop() {
+  if (state.view === 'form') closeForm();
+  $('modalCard').innerHTML = `<div class="pick">
+      <div class="pick-head"><img src="${esc(quickPhoto)}" alt="">
+        <div><b>どのお店で食べましたか？</b><div class="meta" id="pickMsg">📍 現在地から近いお店を探しています…</div></div>
+        <button class="d-close" data-act="close" title="閉じる">✕</button></div>
+      <input class="inp" id="pickQ" placeholder="お店の名前で絞り込み">
+      <div class="pick-list" id="pickList"></div>
+      <button class="btn main" data-act="newshop">＋ 新しいお店として登録する</button>
+    </div>`;
+  $('modal').classList.remove('hidden');
+  const draw = () => {
+    const q = $('pickQ').value.trim().toLowerCase();
+    let list = shops.filter(s => !q || s.name.toLowerCase().includes(q));
+    if (myPos) list = list.map(s => ({ s, d: distM(myPos, s) })).sort((a, b) => a.d - b.d).map(x => x.s);
+    else if (!q) list = list.filter(s => s.area === state.area);
+    $('pickList').innerHTML = list.slice(0, 30).map(s => `<button class="mini" data-pick="${esc(s.id)}">
+        <span class="emo" style="background:${typeOf(s).soft}">${genreEmoji(s.genre)}</span>
+        <span><b>${esc(s.name)}</b><small>${esc(AREAS[s.area]?.label || '')} · ${esc(s.genre)}${myPos ? ' · 約' + fmtDist(distM(myPos, s)) : ''}</small></span></button>`).join('')
+      || '<div class="meta" style="padding:8px 4px">お店が見つかりません。下のボタンから新しく登録してください。</div>';
+  };
+  $('pickQ').oninput = draw; draw();
+  $('modalCard').onclick = e => {
+    const p = e.target.closest('[data-pick]');
+    if (p) { const ph = quickPhoto; quickPhoto = null; focusShop(p.dataset.pick, false); openDetail(p.dataset.pick, { photo: ph }); return; }
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'close') { quickPhoto = null; closeModal(); }
+    if (act === 'newshop') { const ph = quickPhoto; quickPhoto = null; openForm(null, { photo: ph, pos: myPos }); toast('📍 ピンの位置を確認して、お店の情報を入れてください'); }
+  };
+  myPos = await getPos();
+  if (!$('pickMsg')) return;  // すでに閉じている
+  $('pickMsg').textContent = myPos ? '📍 現在地から近い順に並べています' : '現在地がわからないため、表示中のエリアのお店を並べています';
+  draw();
+}
+
+/* =========================================================
+   データ書き出し / 読み込み
+   ========================================================= */
+function exportData() {
+  const blob = new Blob([JSON.stringify(shops, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `salameshi-map-${today()}.json`; a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importData(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = async () => {
+    try {
+      const data = JSON.parse(rd.result); if (!Array.isArray(data)) throw new Error('JSONファイルを読み込めませんでした');
+      if (Store.kind === 'supabase') {
+        // チームのデータに「追加」する（今のデータは消さない）
+        if (!confirm(`${data.length}件のお店を、チームのデータに追加します。よろしいですか？`)) return;
+        toast('📥 追加しています…');
+        for (const raw of data) {
+          const s = { ...raw, id: null, reviews: [] };
+          s.photos = await uploadPhotos((raw.photos || []).filter(p => !isPhotoRef(p)));
+          await Store.saveShop(s);
+          for (const r of (raw.reviews || []).slice().reverse()) {
+            const { id, ...rv } = r;
+            rv.photos = await uploadPhotos((r.photos || []).filter(p => !isPhotoRef(p)));
+            await Store.addReview(s, rv);
+          }
+        }
+        await loadData(); toast(`📥 ${data.length}件を追加しました`);
+      } else {
+        if (!confirm(`${data.length}件のお店を読み込みます。今のデータは置き換わります。よろしいですか？`)) return;
+        shops = data; LocalStore.persist();
+        render(); toast('📥 読み込みました');
+      }
+    } catch (err) { toast('⚠ ' + (err.message || 'JSONファイルを読み込めませんでした')); }
+    finally { e.target.value = ''; }
+  };
+  rd.readAsText(f);
+}
+function resetData() {
+  if (Store.kind !== 'local') { toast('チーム共有モードでは使えません'); return; }
+  if (!confirm('サンプルデータに戻します。登録したお店は消えます。よろしいですか？')) return;
+  shops = JSON.parse(JSON.stringify(SAMPLE)); LocalStore.persist(); render(); toast('🔄 リセットしました');
+}
+
+/* =========================================================
+   もぐもぐAI（チャット）
+   ========================================================= */
+const SUGGESTIONS = ['1000円以内でがっつり', '忘年会 20人くらい', '時間がないときのランチ', '五反田で少人数の飲み', 'ヘルシーでおしゃれ', 'みんなの人気店は？'];
+const KW = {
+  forTags: {
+    'がっつり食べたい': ['がっつり', 'ガッツリ', 'お腹', 'おなか', '大盛', 'ボリューム', '腹ペコ', 'はらぺこ'],
+    'ヘルシー派': ['ヘルシー', '野菜', 'サラダ', 'ダイエット', '軽め', '軽く'],
+    '時間がない': ['時間がない', '急ぎ', '急い', '早い', 'はやい', 'サッと', 'さっと', 'すぐ', '時短'],
+    'コスパ重視': ['コスパ', '安い', 'やすい', '節約', 'お得'],
+    'ひとりで': ['ひとり', '一人', 'おひとり', 'ソロ'],
+    'おしゃれ': ['おしゃれ', 'オシャレ', 'お洒落', '映え', 'かわいい'],
+    'ゆっくり話したい': ['ゆっくり', '落ち着', '静か', '個室', '話せ', '話し'],
+    '辛いもの好き': ['辛い', 'からい', 'スパイス', '激辛', '担々']
+  },
+  scenes: {
+    '忘年会': ['忘年会'], '新年会': ['新年会'], '納会': ['納会', '打ち上げ', '打上げ'],
+    '歓送迎会': ['歓迎会', '送別会', '歓送迎'], '少人数': ['少人数', 'ふたり', '二人', '2人', '3人', '4人', 'サシ', 'さし飲み', '小さな'],
+    'ひとり飲み': ['ひとり飲み', '一人飲み']
+  },
+  genres: {
+    '定食': ['定食'], 'ラーメン・麺': ['ラーメン', 'らーめん', '麺', 'そば', 'うどん', 'つけ麺'], 'カレー': ['カレー'],
+    '和食': ['和食', '寿司', '魚', '会席'], '中華': ['中華', '餃子', '麻婆', '炒飯'], '洋食': ['洋食', 'パスタ', 'ハンバーグ', 'イタリアン'],
+    'ヘルシー': ['サラダ'], '肉料理': ['肉', '焼肉', 'ステーキ', '唐揚げ', 'からあげ'], 'パン・カフェ': ['パン', 'サンド', 'ベーカリー', 'コーヒー']
+  }
+};
+
+function initChat() {
+  $('aiMode').textContent = CONFIG.aiEndpoint ? '生成AIモード · みんなのデータから回答' : 'みんなの登録データから探すよ';
+  $('sugg').innerHTML = SUGGESTIONS.map(s => `<button class="chip" type="button">${esc(s)}</button>`).join('');
+  $('sugg').onclick = e => { const b = e.target.closest('.chip'); if (b) ask(b.textContent); };
+  $('chatFab').onclick = openChat;
+  $('chatClose').onclick = () => { $('chat').classList.add('hidden'); $('chatFab').classList.remove('hidden'); };
+  $('chatForm').onsubmit = e => { e.preventDefault(); const v = $('chatIn').value.trim(); if (v) { $('chatIn').value = ''; ask(v); } };
+  $('msgs').onclick = e => { const m = e.target.closest('.mini'); if (m) { focusShop(m.dataset.id); openDetail(m.dataset.id); } };
+  botSay(`お疲れさまです！サラメシマネージャーです👔\nチームのみなさんが登録したお店から、ぴったりの一軒をお探しします。\n\n「予算」「人数」「シーン」「気分」など、お気軽にご相談ください。`);
+}
+function openChat() { $('chat').classList.remove('hidden'); $('chatFab').classList.add('hidden'); setTimeout(() => $('chatIn').focus(), 50); }
+function askAI(q) { openChat(); if (q) ask(q); }
+function addMsg(html, who) { const d = document.createElement('div'); d.className = 'msg ' + who; d.innerHTML = html; $('msgs').appendChild(d); $('msgs').scrollTop = 1e9; return d; }
+function botSay(text, list = [], reasons = {}) {
+  addMsg(esc(text) + list.map(s => miniHTML(s, reasons[s.id])).join(''), 'bot');
+}
+function miniHTML(s, why) {
+  const t = typeOf(s);
+  return `<button class="mini" data-id="${esc(s.id)}"><span class="emo" style="background:${t.soft}">${genreEmoji(s.genre)}</span>
+    <span><b>${esc(s.name)}</b><small>${esc(AREAS[s.area].label)} · ${esc(s.genre)} · ${priceText(s)}</small>${why ? `<small>✓ ${esc(why)}</small>` : ''}</span></button>`;
+}
+
+async function ask(q) {
+  addMsg(esc(q), 'me');
+  const typing = addMsg('<span class="typing"><span></span><span></span><span></span></span>', 'bot');
+  if (CONFIG.aiEndpoint) {
+    try {
+      const r = await fetch(CONFIG.aiEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: q, currentArea: state.area, shops: shops.map(({ _spId, ...s }) => s) }) });
+      if (!r.ok) throw new Error();
+      const j = await r.json();
+      typing.remove();
+      const picks = (j.shopIds || []).map(id => shops.find(s => s.id === id)).filter(Boolean);
+      botSay(j.answer || '…', picks);
+      return;
+    } catch (e) { /* 失敗時は内蔵AIで回答 */ }
+  }
+  setTimeout(() => { typing.remove(); const res = localAssistant(q); botSay(res.text, res.list, res.reasons); }, 450);
+}
+
+/* 内蔵AI：質問から条件を読み取り、登録データをスコアリングして提案 */
+function parseQuery(q) {
+  const t = q.replace(/[\s　]+/g, '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  const c = { area: null, budget: null, people: null, type: null, scenes: [], forTags: [], genres: [], popular: false, words: [] };
+  if (/大手町|丸の内|東京駅|竹橋/.test(t)) c.area = 'otemachi';
+  if (/五反田|大崎/.test(t)) c.area = 'gotanda';
+  let m;
+  if ((m = t.match(/(\d+(?:\.\d+)?)千円/))) c.budget = Math.round(parseFloat(m[1]) * 1000);
+  else if ((m = t.match(/([\d,]{3,6})円/))) c.budget = +m[1].replace(/,/g, '');
+  else if (/ワンコイン/.test(t)) c.budget = 500;
+  if ((m = t.match(/(\d+)(人|名)/))) c.people = +m[1];
+  for (const [k, ws] of Object.entries(KW.scenes)) if (ws.some(w => t.includes(w))) c.scenes.push(k);
+  for (const [k, ws] of Object.entries(KW.forTags)) if (ws.some(w => t.includes(w))) c.forTags.push(k);
+  for (const [k, ws] of Object.entries(KW.genres)) if (ws.some(w => t.includes(w))) c.genres.push(k);
+  if (c.people && c.people >= 8 && !c.scenes.length && /飲|宴|会/.test(t)) c.scenes.push('納会');
+  if (c.scenes.length || /飲み|居酒屋|宴会|お酒|ビール|酒|夜/.test(t)) c.type = 'izakaya';
+  else if (/カフェ|コーヒー|お茶/.test(t)) c.type = 'cafe';
+  else if (/ランチ|昼|お昼/.test(t)) c.type = 'lunch';
+  if (/人気|おすすめ|オススメ|評判|みんな/.test(t)) c.popular = true;
+  c.words = (t.match(/[一-龠々ァ-ヶー]{2,}/g) || []).filter(w => !/おすすめ|オススメ|ランチ|大手町|五反田|以内|くらい|ぐらい|人気|お店|探し|教え/.test(w));
+  return c;
+}
+
+function localAssistant(q) {
+  const c = parseQuery(q);
+  if (/^(こんにちは|こんばんは|おはよう|ありがとう|はじめまして)/.test(q.trim()))
+    return { text: /ありがとう/.test(q) ? 'どういたしまして。午後もがんばりましょう！' : 'お疲れさまです！本日はどんな気分ですか？「1000円以内でがっつり」のようにご相談ください。', list: [] };
+  const hasCond = c.area || c.budget || c.people || c.type || c.scenes.length || c.forTags.length || c.genres.length || c.popular || c.words.length;
+  let pool = shops.filter(s => !c.area || s.area === c.area);
+  const reasons = {};
+  const scored = pool.map(s => {
+    let sc = avgRating(s) * 0.4 + Math.min((s.reviews || []).length, 5) * 0.3; const why = [];
+    if (c.type) { if (s.type === c.type) sc += 3; else if (!(c.type === 'lunch' && s.type === 'cafe')) sc -= 4; }
+    c.scenes.forEach(x => { if ((s.scenes || []).includes(x)) { sc += 4; why.push(x + '向け'); } });
+    c.forTags.forEach(x => { if ((s.recommendFor || []).includes(x)) { sc += 3; why.push(x); } });
+    c.genres.forEach(g => { const hit = s.genre === g || (KW.genres[g] || []).some(w => shopText(s).includes(w)); if (hit) { sc += 3; why.push(g); } });
+    if (c.budget) {
+      if ((s.priceMin || 0) <= c.budget) { sc += 3; why.push(`予算${yen(c.budget)}内`); }
+      else sc -= 5;
+    }
+    if (c.people) {
+      if ((s.groupMax || 0) >= c.people) { sc += 3; why.push(`${c.people}名OK（最大${s.groupMax}名）`); }
+      else sc -= 6;
+    }
+    const txt = shopText(s);
+    c.words.forEach(w => { if (txt.includes(w)) { sc += 1.5; if (!why.length) why.push(`「${w}」に一致`); } });
+    if (c.popular && avgRating(s)) why.push(`評価 ${avgRating(s).toFixed(1)}`);
+    reasons[s.id] = why.slice(0, 3).join(' / ');
+    return { s, sc, hits: why.length };
+  }).filter(x => !hasCond || x.hits > 0 || c.popular).sort((a, b) => b.sc - a.sc);
+
+  const top = scored.filter(x => x.sc > 0).slice(0, 3).map(x => x.s);
+  const cond = [c.area && AREAS[c.area].label, c.budget && `予算${yen(c.budget)}`, c.people && `${c.people}名`,
+    ...c.scenes, ...c.forTags, ...c.genres].filter(Boolean);
+  if (!top.length) {
+    const alt = [...pool].sort((a, b) => avgRating(b) - avgRating(a)).slice(0, 2);
+    return { text: `${cond.length ? '「' + cond.join('・') + '」に' : ''}ぴったりのお店は、まだ登録がないようです。\n代わりに、評価の高いお店をご紹介します。\n良いお店を見つけたら「＋ お店を登録」から共有をお願いします。`, list: alt, reasons: {} };
+  }
+  const head = cond.length ? `「${cond.join('・')}」でお探ししました。` : 'みなさんのおすすめはこちらです。';
+  const best = top[0], rv = (best.reviews || [])[0];
+  const tip = rv ? `\n\n💬 ${rv.by}さんいわく「${rv.comment || rv.menu}」` : '';
+  const extra = c.scenes.some(x => ['忘年会', '新年会'].includes(x)) ? '\n🎍 年末年始は混むので早めの予約がおすすめ！' : '';
+  return { text: head + tip + extra, list: top, reasons };
+}
+
+init();
+</script>
+</body>
+</html>
