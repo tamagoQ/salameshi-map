@@ -553,9 +553,10 @@ const CONFIG = {
     anonKey: 'sb_publishable_dkW97_IotdMBLRierf0Gcg_kwe0e8CV'   // 公開用のキー（anon key / publishable key）。ページに書いてよいキー
                   // ⚠ service_role key / secret key は絶対にここに書かない
   },
-  // 生成AI（Claude 等）を中継するAPIのURL。空なら内蔵のキーワード検索AIで動作
-  // POST {question, shops} → {answer, shopIds?} を返すAPIを想定
-  aiEndpoint: ''
+  // サラメシマネージャーを生成AI（Claude）にするとき true。
+  // Supabase の Edge Function「salameshi-ai」を用意してから true にする（手順は AI_SETUP.md）。
+  // false、または中継に失敗したときは、内蔵のキーワード検索AIで答える
+  aiClaude: true
 };
 
 /* =========================================================
@@ -1437,7 +1438,7 @@ const KW = {
 };
 
 function initChat() {
-  $('aiMode').textContent = CONFIG.aiEndpoint ? '生成AIモード · みんなのデータから回答' : 'みんなの登録データから探すよ';
+  $('aiMode').textContent = USE_CLAUDE ? '生成AIモード · みんなのデータから回答' : 'みんなの登録データから探すよ';
   $('sugg').innerHTML = SUGGESTIONS.map(s => `<button class="chip" type="button">${esc(s)}</button>`).join('');
   $('sugg').onclick = e => { const b = e.target.closest('.chip'); if (b) ask(b.textContent); };
   $('chatFab').onclick = openChat;
@@ -1458,20 +1459,36 @@ function miniHTML(s, why) {
     <span><b>${esc(s.name)}</b><small>${esc(AREAS[s.area].label)} · ${esc(s.genre)} · ${priceText(s)}</small>${why ? `<small>✓ ${esc(why)}</small>` : ''}</span></button>`;
 }
 
+const USE_CLAUDE = CONFIG.aiClaude && SUPA_READY;
+const chatHistory = [];  // 生成AIに渡す直前のやりとり
+async function askClaude(q) {
+  const key = CONFIG.supabase.anonKey;
+  const headers = { 'Content-Type': 'application/json', apikey: key };
+  if (!key.startsWith('sb_')) headers.Authorization = 'Bearer ' + key;
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 60000);
+  try {
+    const r = await fetch(CONFIG.supabase.url.replace(/\/+$/, '') + '/functions/v1/salameshi-ai', {
+      method: 'POST', headers, signal: ctl.signal,
+      body: JSON.stringify({ code: SupaStore.code(), question: q, area: state.area, history: chatHistory.slice(-6) })
+    });
+    if (!r.ok) throw new Error('AI ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
 async function ask(q) {
   addMsg(esc(q), 'me');
   const typing = addMsg('<span class="typing"><span></span><span></span><span></span></span>', 'bot');
-  if (CONFIG.aiEndpoint) {
+  if (USE_CLAUDE) {
     try {
-      const r = await fetch(CONFIG.aiEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: q, currentArea: state.area, shops: shops.map(({ _spId, ...s }) => s) }) });
-      if (!r.ok) throw new Error();
-      const j = await r.json();
+      const j = await askClaude(q);
       typing.remove();
-      const picks = (j.shopIds || []).map(id => shops.find(s => s.id === id)).filter(Boolean);
-      botSay(j.answer || '…', picks);
+      const reasons = {}; (j.picks || []).forEach(p => reasons[p.id] = p.reason);
+      const picks = (j.picks || []).map(p => shops.find(s => s.id === p.id)).filter(Boolean);
+      botSay(j.answer || '…', picks, reasons);
+      chatHistory.push({ role: 'user', content: q },
+        { role: 'assistant', content: (j.answer || '') + (picks.length ? '\n（提案：' + picks.map(s => s.name).join('、') + '）' : '') });
       return;
-    } catch (e) { /* 失敗時は内蔵AIで回答 */ }
+    } catch (e) { console.warn('生成AIに接続できなかったため、内蔵AIで回答します', e); }
   }
   setTimeout(() => { typing.remove(); const res = localAssistant(q); botSay(res.text, res.list, res.reasons); }, 450);
 }
