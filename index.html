@@ -45,7 +45,7 @@ header{display:flex;align-items:center;gap:12px;padding:10px 18px;background:#ff
 .hbtn:hover{background:var(--coral-soft);transform:translateY(-1px)}
 .hbtn.primary{background:var(--ink);color:#fff}
 .hbtn.primary:hover{background:#2f2724}
-.main{display:grid;grid-template-columns:400px minmax(0,1fr);min-height:0}
+div.main{display:grid;grid-template-columns:400px minmax(0,1fr);min-height:0}
 aside{min-height:0;min-width:0;background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column}
 .view{flex:1;overflow-y:auto;padding:16px 16px 90px}
 .mapwrap{position:relative;min-height:0}
@@ -358,11 +358,31 @@ label.hbtn{cursor:pointer}
 .gate-card .btn{width:100%;margin-top:6px;padding:12px;font-size:15px}
 .gate-msg{color:var(--coral);font-size:12.5px;min-height:18px;margin:8px 0 0;font-weight:700}
 .gate-note{color:var(--sub);font-size:11.5px;margin:12px 0 0;line-height:1.6}
+/* ---------- 登録フォームのかんたん入力 ---------- */
+.with-btn{display:flex;gap:6px;align-items:stretch}
+.with-btn .inp{flex:1;min-width:0}
+.with-btn .btn{white-space:nowrap;padding:0 12px;font-size:12.5px}
+.btn.ai{background:var(--navy);color:#F7F1E3;border-color:var(--navy)}
+.btn.ai:disabled,.with-btn .btn:disabled{opacity:.6;cursor:wait}
+.loc-btns{margin:6px 0 4px}
+.loc-btns .chip{margin:0}
+.f-hint{font-size:11.5px;color:var(--sub);margin:4px 0 0;line-height:1.5}
+.ai-note{margin-top:8px;padding:9px 11px;border-radius:6px;background:#EEF2F8;border:1px solid #C9D3E3;font-size:12.5px;line-height:1.6}
+.ai-note.warn{background:#FBF1E8;border-color:#E6C9AE}
+.ai-note small{color:var(--sub)}
+.ai-note a{color:var(--navy)}
+.menu-btns{display:flex;flex-wrap:wrap;gap:6px}
+.menu-btns .chip{margin:0;cursor:pointer}
+.chip.busy{opacity:.6;pointer-events:none}
+.ai-only{display:none!important}
+body.has-ai .ai-only{display:inline-flex!important}
+body.has-ai p.ai-only{display:block!important}
+body:not(.has-ai) #autoFillBtn{display:none}
 
 @media (max-width:860px){
   .wm-main{font-size:19px}.wm small{display:none}
   .seal{width:38px;height:38px}.seal svg{width:34px;height:34px}
-  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:42vh minmax(0,1fr)}
+  div.main{grid-template-columns:minmax(0,1fr);grid-template-rows:42vh minmax(0,1fr)}
   header{padding:8px 12px;gap:8px}
   .logo{font-size:17px}.logo small{display:none}
   .area-toggle button{padding:6px 11px}
@@ -448,9 +468,16 @@ label.hbtn{cursor:pointer}
       <!-- 登録・編集 -->
       <div id="formView" class="view hidden">
         <div class="f-head"><button class="back" id="formBack">←</button><h3 id="formTitle">お店を登録</h3></div>
-        <div class="loc">📍 <b>場所</b>：地図をクリック、またはピンをドラッグして調整してね<br><span id="locText"></span></div>
+        <div class="loc">📍 <b>場所</b>：住所で探す・今いる場所・地図をタップ、のどれかでピンを立ててね
+          <div class="loc-btns"><button class="chip" type="button" id="hereBtn">📍 今いる場所にする</button></div>
+          <span id="locText"></span></div>
         <label class="f">お店の名前 *</label>
-        <input class="inp" id="f_name" placeholder="例）こむぎ食堂">
+        <div class="with-btn">
+          <input class="inp" id="f_name" placeholder="例）こむぎ食堂">
+          <button class="btn ai" type="button" id="autoFillBtn">🤖 AIで自動入力</button>
+        </div>
+        <p class="f-hint ai-only">名前を入れて「AIで自動入力」を押すと、Webで調べて住所・営業時間・価格・メニューの下書きを入れます（20〜40秒）</p>
+        <div id="aiNote" class="ai-note hidden"></div>
         <div class="row2">
           <div><label class="f">種類</label>
             <select class="inp" id="f_type"><option value="lunch">🍱 ランチ</option><option value="izakaya">🍺 居酒屋・飲み</option><option value="cafe">☕ カフェ</option></select></div>
@@ -461,14 +488,21 @@ label.hbtn{cursor:pointer}
           <div><label class="f">価格（最高）</label><input class="inp" id="f_pmax" type="number" min="0" step="50" placeholder="1200"></div>
         </div>
         <label class="f">住所・目印</label>
-        <input class="inp" id="f_addr" placeholder="例）大手町ビル B1F">
+        <div class="with-btn">
+          <input class="inp" id="f_addr" placeholder="例）千代田区大手町1-1-1 大手町ビル B1F">
+          <button class="btn" type="button" id="geoBtn" title="住所から地図のピンを立てる">🔍 地図に反映</button>
+        </div>
         <div class="row2">
           <div><label class="f">営業時間</label><input class="inp" id="f_hours" placeholder="11:00-14:00"></div>
           <div><label class="f">最大人数（宴会）</label><input class="inp" id="f_group" type="number" min="1" placeholder="20"></div>
         </div>
         <label class="f">メニューと金額</label>
         <div id="f_menus"></div>
-        <button class="chip" type="button" id="addMenuRow">＋ メニューを追加</button>
+        <div class="menu-btns">
+          <button class="chip" type="button" id="addMenuRow">＋ メニューを追加</button>
+          <label class="chip ai-only" for="menuCam" id="menuCamBtn">📷 メニュー写真から読み取る</label>
+          <input type="file" id="menuCam" accept="image/*" hidden>
+        </div>
         <label class="f">こんな人におすすめ</label>
         <div class="chips" id="f_for"></div>
         <label class="f">シーン</label>
@@ -998,6 +1032,12 @@ function bindEvents() {
   $('logoutBtn').onclick = () => { localStorage.removeItem(PASS_KEY); shops = []; render(); $('menuPop').classList.add('hidden'); showGate(); };
   $('gateForm').onsubmit = submitGate;
   $('quickCam').onchange = onQuickPhoto;
+  $('hereBtn').onclick = useHere;
+  $('geoBtn').onclick = () => geocodeToPin(true);
+  $('f_addr').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); geocodeToPin(true); } };
+  $('autoFillBtn').onclick = autoFill;
+  $('menuCam').onchange = onMenuPhoto;
+  document.body.classList.toggle('has-ai', USE_CLAUDE);
   // アプリに戻ってきたとき（スマホで別のアプリから戻ったときなど）に、みんなの新しい登録を読み込む
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && Store.kind === 'supabase' && SupaStore.code()
@@ -1228,7 +1268,109 @@ function openForm(shop, opts = {}) {
   setLoc(c[0], c[1]);
   if (HAS_MAP) map.flyTo(c, 17, { duration: .5 });
   $('pickBanner').classList.remove('hidden');
+  $('aiNote').classList.add('hidden'); $('aiNote').innerHTML = '';
   $('formView').scrollTop = 0;
+}
+
+/* ---------- 場所を決める：住所で探す・今いる場所 ---------- */
+// 国土地理院の住所検索（無料・APIキー不要）。候補が複数あるときは、今のエリアに近いものを選ぶ
+async function geocode(q) {
+  const clean = q.replace(/\s+/g, ' ').trim();
+  const tries = [clean.split(' ')[0], clean];           // まずビル名・階を除いた部分で探す
+  if (!/東京都/.test(clean)) tries.push('東京都' + clean.split(' ')[0]);
+  const base = AREAS[state.area].center;
+  for (const t of [...new Set(tries)].filter(Boolean)) {
+    const r = await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q=' + encodeURIComponent(t));
+    if (!r.ok) continue;
+    const list = (await r.json()).map(f => ({ lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], title: f.properties.title }))
+      .map(p => ({ ...p, d: distM({ lat: base[0], lng: base[1] }, p) })).sort((a, b) => a.d - b.d);
+    if (list.length && list[0].d < 40000) return list[0];
+  }
+  return null;
+}
+async function geocodeToPin(showToast) {
+  const q = $('f_addr').value.trim();
+  if (!q) { if (showToast) { toast('住所を入れてね（例：千代田区大手町1-1-1）'); $('f_addr').focus(); } return false; }
+  $('geoBtn').disabled = true;
+  try {
+    const p = await geocode(q);
+    if (!p) { if (showToast) toast('住所が見つかりませんでした。地図をタップしてピンを立ててね'); return false; }
+    setLoc(p.lat, p.lng);
+    if (HAS_MAP) map.flyTo([p.lat, p.lng], 18, { duration: .5 });
+    if (showToast) toast('📍 「' + p.title + '」にピンを立てました。ずれていたらドラッグで直してね');
+    return true;
+  } catch (e) { if (showToast) toast('⚠ 住所検索に接続できませんでした'); return false; }
+  finally { $('geoBtn').disabled = false; }
+}
+async function useHere() {
+  $('hereBtn').disabled = true; $('hereBtn').textContent = '📍 現在地を取得中…';
+  const p = await getPos();
+  $('hereBtn').disabled = false; $('hereBtn').textContent = '📍 今いる場所にする';
+  if (!p) { toast('現在地がわかりませんでした（位置情報の許可を確認してね）'); return; }
+  myPos = p; setLoc(p.lat, p.lng);
+  if (HAS_MAP) map.flyTo([p.lat, p.lng], 18, { duration: .5 });
+  toast('📍 今いる場所にピンを立てました');
+}
+
+/* ---------- 🤖 AIで自動入力・メニュー写真の読み取り ---------- */
+function menuRowsData() {
+  return [...$('f_menus').children].map(r => { const [n, p] = r.querySelectorAll('input'); return { row: r, name: n.value.trim(), price: +p.value || 0 }; });
+}
+function mergeMenus(list) {
+  const rows = menuRowsData();
+  rows.filter(m => !m.name && !m.price).forEach(m => m.row.remove());      // 空の行は消す
+  const have = new Map(rows.filter(m => m.name).map(m => [m.name, m]));
+  let added = 0;
+  for (const m of list) {
+    if (!m.name) continue;
+    const old = have.get(m.name);
+    if (!old) { addMenuRow(m); have.set(m.name, m); added++; }
+    else if (old.row && !old.price && m.price) { old.row.querySelectorAll('input')[1].value = m.price; old.price = m.price; added++; } // 値段だけ補う
+  }
+  if (!$('f_menus').children.length) addMenuRow();
+  return added;
+}
+async function autoFill() {
+  const name = $('f_name').value.trim();
+  if (!name) { toast('先にお店の名前を入れてね'); $('f_name').focus(); return; }
+  const btn = $('autoFillBtn'); btn.disabled = true; btn.textContent = '🔎 調べています…';
+  $('aiNote').className = 'ai-note'; $('aiNote').textContent = `「${name}」をWebで調べています。20〜40秒ほどお待ちください…`;
+  try {
+    const s = await callAI('lookup', { name, area: state.area, hint: $('f_addr').value.trim() }, 120000);
+    const filled = [];
+    const setIfEmpty = (id, v, label) => { if (v && !$(id).value.trim()) { $(id).value = v; filled.push(label); } };
+    if (!state.editing) { $('f_type').value = s.type; $('f_genre').value = s.genre; }
+    setIfEmpty('f_addr', s.address, '住所');
+    setIfEmpty('f_pmin', s.priceMin || '', '価格');
+    setIfEmpty('f_pmax', s.priceMax || '', '');
+    setIfEmpty('f_hours', s.hours, '営業時間');
+    setIfEmpty('f_group', s.groupMax || '', '最大人数');
+    setIfEmpty('f_note', s.note, 'メモ');
+    const nm = mergeMenus(s.menus || []); if (nm) filled.push(`メニュー${nm}件`);
+    const pinned = s.address ? await geocodeToPin(false) : false;
+    const src = (s.sources || []).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">参考${i + 1}</a>`).join(' ');
+    $('aiNote').className = 'ai-note' + (s.found ? '' : ' warn');
+    $('aiNote').innerHTML = (s.found
+      ? `🤖 <b>AIの下書きを入れました</b>（${esc(filled.filter(Boolean).join('・') || '新しい情報なし')}）${pinned ? '<br>📍 住所から地図にピンを立てました' : ''}`
+      : `🤖 <b>お店をはっきり特定できませんでした。</b>わかった範囲で入れています。`)
+      + `<br><small>Webの情報は古い・間違っていることがあります。内容を確認してから保存してね。${src ? '　' + src : ''}</small>`;
+    toast(s.found ? '🤖 下書きを入れました。確認してね' : '⚠ お店を特定できませんでした');
+  } catch (e) {
+    $('aiNote').className = 'ai-note warn';
+    $('aiNote').textContent = e.code === 'PASS' ? '合言葉が変わったようです。一度ページを読み込み直してください。' : '⚠ 調べられませんでした。時間をおいてもう一度試すか、手で入力してね。';
+  } finally { btn.disabled = false; btn.textContent = '🤖 AIで自動入力'; }
+}
+async function onMenuPhoto(e) {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const btn = $('menuCamBtn'); btn.classList.add('busy'); btn.textContent = '🔎 読み取り中…';
+  try {
+    const image = await compressImage(f, 1600, 0.85);  // 文字が読めるように、少し大きめ
+    const r = await callAI('menu', { image }, 90000);
+    const n = mergeMenus(r.menus || []);
+    toast(n ? `📋 メニューを${n}件読み取りました。値段を確認してね` : 'メニューを読み取れませんでした。明るく・まっすぐ撮ってみてね');
+  } catch (err) { toast(err.code === 'PASS' ? '合言葉が変わったようです。読み込み直してください' : '⚠ 読み取れませんでした（HEIC形式は未対応）'); }
+  finally { btn.classList.remove('busy'); btn.textContent = '📷 メニュー写真から読み取る'; }
 }
 function addMenuRow(m = {}) {
   const d = document.createElement('div'); d.className = 'menu-row';
@@ -1461,20 +1603,22 @@ function miniHTML(s, why) {
 
 const USE_CLAUDE = CONFIG.aiClaude && SUPA_READY;
 const chatHistory = [];  // 生成AIに渡す直前のやりとり
-async function askClaude(q) {
+// 中継API（Supabase Edge Function「salameshi-ai」）を呼ぶ
+async function callAI(action, payload, timeout = 60000) {
   const key = CONFIG.supabase.anonKey;
   const headers = { 'Content-Type': 'application/json', apikey: key };
   if (!key.startsWith('sb_')) headers.Authorization = 'Bearer ' + key;
-  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 60000);
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), timeout);
   try {
     const r = await fetch(CONFIG.supabase.url.replace(/\/+$/, '') + '/functions/v1/salameshi-ai', {
       method: 'POST', headers, signal: ctl.signal,
-      body: JSON.stringify({ code: SupaStore.code(), question: q, area: state.area, history: chatHistory.slice(-6) })
+      body: JSON.stringify({ action, code: SupaStore.code(), ...payload })
     });
-    if (!r.ok) throw new Error('AI ' + r.status);
+    if (!r.ok) { const err = new Error('AI ' + r.status); if (r.status === 403) err.code = 'PASS'; throw err; }
     return await r.json();
   } finally { clearTimeout(timer); }
 }
+const askClaude = q => callAI('chat', { question: q, area: state.area, history: chatHistory.slice(-6) });
 async function ask(q) {
   addMsg(esc(q), 'me');
   const typing = addMsg('<span class="typing"><span></span><span></span><span></span></span>', 'bot');
