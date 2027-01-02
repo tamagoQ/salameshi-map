@@ -1268,10 +1268,11 @@ function openForm(shop, opts = {}) {
   photoPicker('f_photos', formPhotos, 4);
   const c = shop ? [shop.lat, shop.lng] : opts.pos ? [opts.pos.lat, opts.pos.lng]
     : HAS_MAP ? [map.getCenter().lat, map.getCenter().lng] : AREAS[state.area].center;
-  setLoc(c[0], c[1]);
+  setLoc(c[0], c[1]); formStartLoc = c; pinByAi = false;
   if (HAS_MAP) map.flyTo(c, 17, { duration: .5 });
   $('pickBanner').classList.remove('hidden');
   $('aiNote').classList.add('hidden'); $('aiNote').innerHTML = '';
+  lastAiAddr = '';
   $('formView').scrollTop = 0;
 }
 
@@ -1333,6 +1334,8 @@ function mergeMenus(list) {
   if (!$('f_menus').children.length) addMenuRow();
   return added;
 }
+let lastAiAddr = '';  // 直前にAIが入れた住所
+let formStartLoc = null, pinByAi = false;  // フォームを開いたときのピンの位置／今のピンがAIの住所から立てたものか
 async function autoFill() {
   const name = $('f_name').value.trim();
   if (!name) { toast('先にお店の名前を入れてね'); $('f_name').focus(); return; }
@@ -1344,7 +1347,18 @@ async function autoFill() {
   document.addEventListener('visibilitychange', onHide);
   try { lock = await navigator.wakeLock?.request('screen'); } catch (_) { /* 対応していない端末 */ }
   try {
-    const s = await callAI('lookup', { name, area: state.area, hint: $('f_addr').value.trim(), keepalive: true }, 150000);
+    // 住所は補足としてAIに渡す。ただし、前にAIが入れた住所（別のお店のもの）は渡さない
+    const addr = $('f_addr').value.trim();
+    const hint = addr && addr !== lastAiAddr ? addr : '';
+    const s = await callAI('lookup', { name, area: state.area, hint, keepalive: true }, 150000);
+    // 新しく登録するときは、前の下書きが残らないよう、AIが入れる項目を空にしてから反映する
+    // （編集のときは、保存済みの内容を消さないよう、空いている項目だけに入れる）
+    if (!state.editing) {
+      ['f_addr', 'f_pmin', 'f_pmax', 'f_hours', 'f_group', 'f_note'].forEach(id => { $(id).value = ''; });
+      $('f_menus').innerHTML = '';
+      if (pinByAi && formStartLoc) { setLoc(formStartLoc[0], formStartLoc[1]); pinByAi = false; } // 前のお店の位置に立てたピンも戻す
+    }
+    lastAiAddr = s.address || '';
     const filled = [];
     const setIfEmpty = (id, v, label) => { if (v && !$(id).value.trim()) { $(id).value = v; filled.push(label); } };
     if (!state.editing) { $('f_type').value = s.type; $('f_genre').value = s.genre; }
@@ -1356,6 +1370,7 @@ async function autoFill() {
     setIfEmpty('f_note', s.note, 'メモ');
     const nm = mergeMenus(s.menus || []); if (nm) filled.push(`メニュー${nm}件`);
     const pinned = s.address ? await geocodeToPin(false) : false;
+    if (pinned) pinByAi = true;
     const src = (s.sources || []).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">参考${i + 1}</a>`).join(' ');
     $('aiNote').className = 'ai-note' + (s.found ? '' : ' warn');
     $('aiNote').innerHTML = (s.found
