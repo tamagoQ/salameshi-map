@@ -49,7 +49,7 @@ div.main{display:grid;grid-template-columns:400px minmax(0,1fr);min-height:0}
 aside{min-height:0;min-width:0;background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column}
 .view{flex:1;overflow-y:auto;padding:16px 16px 90px}
 .mapwrap{position:relative;min-height:0}
-#map{position:absolute;inset:0;background:#f3efe9}
+#map{position:absolute;inset:0;background:#f3efe9;isolation:isolate} /* 地図のボタンがチャットや画面の上に出ないようにする */
 #map .leaflet-tile-pane{filter:saturate(.75) brightness(1.04) sepia(.08)}
 
 /* ---------- sidebar ---------- */
@@ -1337,9 +1337,14 @@ async function autoFill() {
   const name = $('f_name').value.trim();
   if (!name) { toast('先にお店の名前を入れてね'); $('f_name').focus(); return; }
   const btn = $('autoFillBtn'); btn.disabled = true; btn.textContent = '🔎 調べています…';
-  $('aiNote').className = 'ai-note'; $('aiNote').textContent = `「${name}」をWebで調べています。20〜40秒ほどお待ちください…`;
+  $('aiNote').className = 'ai-note'; $('aiNote').textContent = `「${name}」をWebで調べています。30〜60秒ほどかかります。この画面を開いたままお待ちください…`;
+  // スマホ：待っている間に画面が消えたり、別のアプリに切り替えると通信が止まるため、画面を点けたままにする
+  let lock = null, leftPage = false;
+  const onHide = () => { if (document.hidden) leftPage = true; };
+  document.addEventListener('visibilitychange', onHide);
+  try { lock = await navigator.wakeLock?.request('screen'); } catch (_) { /* 対応していない端末 */ }
   try {
-    const s = await callAI('lookup', { name, area: state.area, hint: $('f_addr').value.trim() }, 120000);
+    const s = await callAI('lookup', { name, area: state.area, hint: $('f_addr').value.trim(), keepalive: true }, 150000);
     const filled = [];
     const setIfEmpty = (id, v, label) => { if (v && !$(id).value.trim()) { $(id).value = v; filled.push(label); } };
     if (!state.editing) { $('f_type').value = s.type; $('f_genre').value = s.genre; }
@@ -1359,9 +1364,17 @@ async function autoFill() {
       + `<br><small>Webの情報は古い・間違っていることがあります。内容を確認してから保存してね。${src ? '　' + src : ''}</small>`;
     toast(s.found ? '🤖 下書きを入れました。確認してね' : '⚠ お店を特定できませんでした');
   } catch (e) {
+    console.warn('AI自動入力に失敗', e);
     $('aiNote').className = 'ai-note warn';
-    $('aiNote').textContent = e.code === 'PASS' ? '合言葉が変わったようです。一度ページを読み込み直してください。' : '⚠ 調べられませんでした。時間をおいてもう一度試すか、手で入力してね。';
-  } finally { btn.disabled = false; btn.textContent = '🤖 AIで自動入力'; }
+    $('aiNote').textContent = e.code === 'PASS' ? '合言葉が変わったようです。一度ページを読み込み直してください。'
+      : leftPage ? '⚠ 調べている途中で画面が消えた（または別のアプリに切り替えた）ため、止まってしまいました。この画面を開いたまま、もう一度押してね。'
+      : e.name === 'AbortError' ? '⚠ 時間内に調べ終わりませんでした。もう一度押すか、手で入力してね。'
+      : `⚠ 調べられませんでした（${e.message}）。時間をおいてもう一度試すか、手で入力してね。`;
+  } finally {
+    btn.disabled = false; btn.textContent = '🤖 AIで自動入力';
+    document.removeEventListener('visibilitychange', onHide);
+    try { await lock?.release(); } catch (_) { /* すでに解除 */ }
+  }
 }
 async function onMenuPhoto(e) {
   const f = e.target.files[0]; e.target.value = '';
@@ -1629,7 +1642,11 @@ async function callAI(action, payload, timeout = 60000) {
       body: JSON.stringify({ action, code: SupaStore.code(), ...payload })
     });
     if (!r.ok) { const err = new Error('AI ' + r.status); if (r.status === 403) err.code = 'PASS'; throw err; }
-    return await r.json();
+    if (!payload.keepalive) return await r.json();
+    // keepalive：待っている間は空白が届き、最後に結果のJSONが届く
+    const j = JSON.parse((await r.text()).trim() || '{}');
+    if (j.error) { const err = new Error('AI ' + (j.status || 502) + ' ' + j.error); if (j.status === 403) err.code = 'PASS'; throw err; }
+    return j;
   } finally { clearTimeout(timer); }
 }
 const askClaude = q => callAI('chat', { question: q, area: state.area, history: chatHistory.slice(-6) });
